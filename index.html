@@ -452,6 +452,30 @@ async function pushCloudState(nextState) {
   applyRoleUI();
   if (typeof render === 'function') render();
 })();
+(() => {
+  if (document.getElementById('qbBox')) return;
+  const d = document.createElement('div');
+  d.id = 'qbBox';
+  d.style.cssText = 'margin:8px 12px;padding:10px;border-radius:10px;background:#1c1917;border:1px solid #444;color:#fff;font-size:12px;';
+  d.innerHTML = '<select id="qbSel" style="width:45%;padding:6px;background:#111;color:#fff"></select> <input id="qbName" placeholder="Tên món mới" style="width:35%;padding:6px;background:#111;color:#fff"> <button id="qbSave" type="button" style="padding:6px 8px;background:#ea580c;color:#fff;border:0">Lưu</button><div style="margin-top:6px"><input id="qbNote" placeholder="SĐT / ship" style="width:72%;padding:6px;background:#111;color:#fff"> <button id="qbOrd" type="button" style="padding:6px 10px;background:#16a34a;color:#fff;border:0">Đặt</button></div>';
+  (document.getElementById('roleSwitchBar') || document.body.firstElementChild)?.after(d);
+  const st = () => (window.state = window.state || {menu:[],orders:[],customers:{}});
+  const fill = () => { const m = st().menu || []; qbSel.innerHTML = m.length ? m.map((x,i)=>`<option value="${i}">${x.name||'Món '+(i+1)}</option>`).join('') : '<option value="-1">Món mới</option>'; };
+  qbSave.onclick = () => {
+    const r = JSON.parse(localStorage.getItem('em_beer_session_v1')||'{}').role||'owner';
+    if (r!=='owner') return alert('Chỉ Chủ mới đổi tên');
+    const n = qbName.value.trim(); if (!n) return;
+    const i = +qbSel.value, m = st().menu;
+    i>=0 && m[i] ? (m[i].name=n) : m.push({id:'m_'+Date.now(),name:n,price:0,cost:0});
+    saveState?.(); fill(); render?.();
+  };
+  qbOrd.onclick = () => {
+    const i = +qbSel.value, x = st().menu[i]||{name:'Combo nướng',price:0};
+    st().orders.unshift({id:'o_'+Date.now(),item:x.name,qty:1,total:+x.price||0,note:qbNote.value.trim(),status:'pending'});
+    saveState?.(); render?.(); alert('Đã gửi đơn');
+  };
+  fill();
+})();
 
 
   </script>
