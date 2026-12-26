@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đồ Nướng Em Beer</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-2: #282828;
+      --accent: #ff5722;
+      --accent-hover: #e64a19;
+      --text: #ffffff;
+      --muted: #b0b0b0;
+      --border: #333333;
+      --ok: #2e7d32;
+      --warn: #ed6c02;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: #171717; border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 16px; color: var(--accent); }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+    main { padding: 14px; max-width: 960px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    h2, h3 { margin: 0 0 10px; font-size: 16px; }
+    button {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 12px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); margin-bottom: 8px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #171717;
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px;
+    }
+    .nav button { background: transparent; color: var(--muted); font-size: 11px; padding: 6px 4px; flex: 1; }
+    .nav button.active { color: var(--accent); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">Đồ Nướng Em Beer</div>
+      <div id="subInfo" style="font-size:11px;color:var(--muted)">Chi nhánh chính • Chế độ offline</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span id="gpsStatus" class="badge">GPS: Chờ</span>
+      <button class="secondary" onclick="checkGPS()" style="padding:5px 8px;font-size:12px">Vị trí</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-home">
+      <div class="grid">
+        <div class="card"><div class="kpi-label">Doanh thu hôm nay</div><div class="kpi-val" id="kpiRev">0đ</div></div>
+        <div class="card"><div class="kpi-label">Số đơn hàng</div><div class="kpi-val" id="kpiOrders">0</div></div>
+        <div class="card"><div class="kpi-label">Đang xử lý</div><div class="kpi-val" id="kpiPending">0</div></div>
+        <div class="card"><div class="kpi-label">Lợi nhuận tạm tính</div><div class="kpi-val" id="kpiProfit">0đ</div></div>
+      </div>
+      <div class="card">
+        <h3>Đơn hàng gần đây</h3>
+        <div id="orderList"></div>
+      </div>
+    </section>
+
+    <section id="tab-menu" class="hidden">
+      <div class="card">
+        <h3>Thêm món mới</h3>
+        <input id="dishName" placeholder="Tên món (vd: Ba chỉ bò nướng)" />
+        <select id="dishCat">
+          <option value="Đồ nướng">Đồ nướng</option>
+          <option value="Đồ uống">Đồ uống</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="dishPrice" type="number" placeholder="Giá bán (đ)" />
+          <input id="dishCost" type="number" placeholder="Giá vốn (đ)" />
+        </div>
+        <button onclick="addDish()">Thêm món</button>
+      </div>
+      <div class="card">
+        <h3>Thực đơn</h3>
+        <div id="menuList"></div>
+      </div>
+    </section>
+
+    <section id="tab-pos" class="hidden">
+      <div class="card">
+        <h3>Tạo đơn / Đặt Ship</h3>
+        <select id="orderType" onchange="calcOrder()">
+          <option value="Tại quán">Tại quán</option>
+          <option value="Đặt Ship">Đặt Ship</option>
+        </select>
+        <input id="custPhone" placeholder="SĐT khách (tích điểm)" />
+        <input id="shipAddr" placeholder="Địa chỉ giao hàng (nếu Đặt Ship)" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="shipBase" type="number" value="15000" onchange="calcOrder()" placeholder="Phí ship cơ bản" />
+          <input id="shipKm" type="number" step="0.1" value="0" onchange="calcOrder()" placeholder="Khoảng cách (km)" />
+        </div>
+        <div id="posMenu"></div>
+        <div class="row"><strong>Tổng thanh toán:</strong><strong id="posTotal">0đ</strong></div>
+        <button onclick="createOrder()">Lưu đơn &amp; In hóa đơn</button>
+      </div>
+    </section>
+
+    <section id="tab-crm" class="hidden">
+      <div class="card">
+        <h3>Khách hàng &amp; Tích điểm</h3>
+        <div id="crmList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button class="active" onclick="switchTab('home', this)">Tổng quan</button>
+    <button onclick="switchTab('menu', this)">Thực đơn</button>
+    <button onclick="switchTab('pos', this)">Bán hàng</button>
+    <button onclick="switchTab('crm', this)">Khách hàng</button>
+  </nav>
+
+  <script>
+    const KEY = 'em_beer_state_v1';
+    const defaultState = {
+      menu: [
+        { id: 1, name: 'Ba chỉ bò nướng', cat: 'Đồ nướng', price: 89000, cost: 45000 },
+        { id: 2, name: 'Nầm heo nướng chao', cat: 'Đồ nướng', price: 79000, cost: 38000 },
+        { id: 3, name: 'Tháp bia tươi 2L', cat: 'Đồ uống', price: 110000, cost: 55000 }
+      ],
+      cart: {},
+      orders: [],
+      customers: {}
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        return raw ? Object.assign({}, defaultState, JSON.parse(raw)) : structuredClone(defaultState);
+      } catch { return structuredClone(defaultState); }
+    }
+    function saveState() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    }
+    function fmt(n) { return (Number(n) || 0).toLocaleString('vi-VN') + 'đ'; }
+
+    function switchTab(name, btn) {
+      ['home','menu','pos','crm'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      render();
+    }
+
+    function addDish() {
+      const name = document.getElementById('dishName').value.trim();
+      const cat = document.getElementById('dishCat').value;
+      const price = Number(document.getElementById('dishPrice').value) || 0;
+      const cost = Number(document.getElementById('dishCost').value) || 0;
+      if (!name || !price) return;
+      state.menu.push({ id: Date.now(), name, cat, price, cost });
+      document.getElementById('dishName').value = '';
+      document.getElementById('dishPrice').value = '';
+      document.getElementById('dishCost').value = '';
+      saveState(); render();
+    }
+
+    function setQty(id, delta) {
+      state.cart[id] = Math.max(0, (state.cart[id] || 0) + delta);
+      if (!state.cart[id]) delete state.cart[id];
+      calcOrder();
+    }
+
+    function calcOrder() {
+      const type = document.getElementById('orderType').value;
+      const base = Number(document.getElementById('shipBase').value) || 0;
+      const km = Number(document.getElementById('shipKm').value) || 0;
+      let itemsTotal = 0;
+      for (const m of state.menu) {
+        itemsTotal += (state.cart[m.id] || 0) * m.price;
+      }
+      const shipFee = (type === 'Đặt Ship' && itemsTotal > 0) ? (base + Math.round(km * 5000)) : 0;
+      const total = itemsTotal + shipFee;
+      document.getElementById('posTotal').textContent = fmt(total) + (shipFee ? ` (ship ${fmt(shipFee)})` : '');
+      renderPosMenu();
+      return { itemsTotal, shipFee, total, type };
+    }
+
+    function createOrder() {
+      const { itemsTotal, shipFee, total, type } = calcOrder();
+      if (itemsTotal <= 0) return alert('Hãy chọn ít nhất 1 món.');
+      let costTotal = 0;
+      for (const m of state.menu) {
+        costTotal += (state.cart[m.id] || 0) * m.cost;
+      }
+      const phone = document.getElementById('custPhone').value.trim() || 'Khách lẻ';
+      const addr = document.getElementById('shipAddr').value.trim();
+      const order = {
+        id: 'DH' + String(Date.now()).slice(-5),
+        type, phone, addr, total, costTotal,
+        status: type === 'Đặt Ship' ? 'Đang giao' : 'Đã thanh toán',
+        time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      };
+      state.orders.unshift(order);
+      if (phone !== 'Khách lẻ') {
+        const cur = state.customers[phone] || { phone, points: 0, visits: 0 };
+        cur.points += Math.floor(total / 10000);
+        cur.visits += 1;
+        state.customers[phone] = cur;
+      }
+      state.cart = {};
+      saveState();
+      render();
+      alert(`Đã tạo đơn ${order.id} - Tổng ${fmt(total)}`);
+    }
+
+    function checkGPS() {
+      const el = document.getElementById('gpsStatus');
+      if (!navigator.geolocation) {
+        el.textContent = 'GPS: Không hỗ trợ';
+        return;
+      }
+      el.textContent = 'GPS: Đang lấy...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          el.textContent = `GPS: ${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}`;
+        },
+        () => { el.textContent = 'GPS: Bị từ chối'; },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function renderPosMenu() {
+      const wrap = document.getElementById('posMenu');
+      wrap.innerHTML = state.menu.map(m => {
+        const q = state.cart[m.id] || 0;
+        return `<div class="row">
+          <div><div><strong>${m.name}</strong></div><div style="font-size:12px;color:var(--muted)">${m.cat} • ${fmt(m.price)}</div></div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="secondary" onclick="setQty(${m.id}, -1)">-</button>
+            <span>${q}</span>
+            <button onclick="setQty(${m.id}, 1)">+</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function render() {
+      const rev = state.orders.reduce((s, o) => s + o.total, 0);
+      const cost = state.orders.reduce((s, o) => s + o.costTotal, 0);
+      const pending = state.orders.filter(o => o.status !== 'Đã thanh toán').length;
+      document.getElementById('kpiRev').textContent = fmt(rev);
+      document.getElementById('kpiOrders').textContent = state.orders.length;
+      document.getElementById('kpiPending').textContent = pending;
+      document.getElementById('kpiProfit').textContent = fmt(rev - cost);
+
+      document.getElementById('orderList').innerHTML = state.orders.length
+        ? state.orders.slice(0, 10).map(o => `<div class="row"><div><strong>${o.id}</strong> • ${o.type} (${o.status})<div style="font-size:12px;color:var(--muted)">${o.phone}${o.addr ? ' - ' + o.addr : ''}</div></div><strong>${fmt(o.total)}</strong></div>`).join('')
+        : '<div style="color:var(--muted);font-size:13px">Chưa có đơn hàng nào.</div>';
+
+      document.getElementById('menuList').innerHTML = state.menu.map(m =>
+        `<div class="row"><div><strong>${m.name}</strong><div style="font-size:12px;color:var(--muted)">${m.cat} • Vốn ${fmt(m.cost)}</div></div><strong>${fmt(m.price)}</strong></div>`
+      ).join('');
+
+      const custs = Object.values(state.customers);
+      document.getElementById('crmList').innerHTML = custs.length
+        ? custs.map(c => `<div class="row"><div><strong>${c.phone}</strong><div style="font-size:12px;color:var(--muted)">Số lần ghé/đặt: ${c.visits}</div></div><strong>${c.points} điểm</strong></div>`).join('')
+        : '<div style="color:var(--muted);font-size:13px">Chưa có khách tích điểm.</div>';
+
+      renderPosMenu();
+    }
+
+    render();
+  </script>
+</body>
+</html>
