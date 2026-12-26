@@ -3,369 +3,498 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nail APC Club</title>
+  <title>Đồ Nướng Em Beer • Quản Lý Chủ Tiệm</title>
   <style>
-    :root { --bg:#121214; --card:#1c1b1f; --line:#2e2b33; --accent:#ff6a00; --text:#f5f5f7; --muted:#a1a1aa; --ok:#22c55e; --gold:#fbbf24; }
+    :root {
+      --bg:#121214; --card:#1c1b1f; --line:#2e2b33; --accent:#ff6a00;
+      --text:#f5f5f7; --muted:#a1a1aa; --ok:#22c55e; --gold:#fbbf24; --danger:#ef4444;
+    }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding-bottom:78px; }
-    header { position:sticky; top:0; z-index:10; background:#17161a; border-bottom:1px solid var(--line); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    h1 { margin:0; font-size:18px; color:var(--accent); }
+    header {
+      position:sticky; top:0; z-index:10; background:#17161a; border-bottom:1px solid var(--line);
+      padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    }
+    h1 { margin:0; font-size:17px; color:var(--accent); }
     .sub { font-size:12px; color:var(--muted); }
-    .bar { display:flex; gap:6px; flex-wrap:wrap; padding:10px 14px 0; align-items:center; }
-    .pill { border:1px solid var(--line); background:var(--card); color:var(--text); padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; }
-    .pill.active { background:var(--accent); border-color:var(--accent); font-weight:700; }
-    input, select, button { border-radius:10px; border:1px solid var(--line); background:#111114; color:var(--text); padding:9px 10px; font-size:14px; }
-    button.primary { background:var(--accent); border-color:var(--accent); font-weight:700; cursor:pointer; }
-    button.ok { background:var(--ok); border-color:var(--ok); color:#08130b; font-weight:700; cursor:pointer; }
+    .pill {
+      border:1px solid var(--line); background:var(--card); color:var(--text);
+      padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer;
+    }
     main { padding:12px 14px; display:grid; gap:12px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
-    .vip-card { background:linear-gradient(135deg,#2a1810,#18171c); border:1px solid #ff6a0088; border-radius:16px; padding:14px; display:grid; gap:8px; }
-    .bar-wrap { height:10px; background:#2b2930; border-radius:999px; overflow:hidden; }
-    .bar-fill { height:100%; background:linear-gradient(90deg,#ff6a00,#fbbf24); width:0%; transition:width .25s; }
-    .qr-box { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#111114; border:1px dashed #52525b; border-radius:12px; padding:10px; }
-    .voucher { background:#241d12; border:1px solid var(--gold); color:#fde68a; border-radius:12px; padding:10px; font-size:13px; }
-    .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #26242b; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; display:grid; gap:8px; }
+    .title { font-weight:700; color:var(--accent); font-size:14px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .grid3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; }
+    input, select, button {
+      border-radius:10px; border:1px solid var(--line); background:#111114;
+      color:var(--text); padding:9px 10px; font-size:14px; width:100%;
+    }
+    button { cursor:pointer; }
+    button.primary { background:var(--accent); border-color:var(--accent); font-weight:700; }
+    button.ok { background:var(--ok); border-color:var(--ok); color:#07130a; font-weight:700; }
+    button.danger { background:transparent; border-color:#5c2424; color:#fca5a5; }
+    .row {
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+      padding:8px 0; border-bottom:1px solid #26242b;
+    }
     .row:last-child { border-bottom:0; }
-    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .wait { background:#3b2b12; color:var(--gold); }
+    .done { background:#12331d; color:#86efac; }
+    .voucher { background:#2a1f0e; border:1px solid var(--gold); color:#fde68a; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
     .hidden { display:none !important; }
-    nav { position:fixed; bottom:0; left:0; right:0; background:#17161a; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3,1fr); }
+    nav {
+      position:fixed; bottom:0; left:0; right:0; background:#17161a;
+      border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr);
+    }
     nav button { border:0; border-radius:0; background:transparent; color:var(--muted); padding:12px 4px; font-size:12px; }
     nav button.active { color:var(--accent); font-weight:700; }
-    .stack { display:grid; gap:8px; }
+    #lockScreen {
+      position:fixed; inset:0; z-index:50; background:var(--bg);
+      display:flex; align-items:center; justify-content:center; padding:20px;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Nail APC Club</h1>
-      <div class="sub" id="syncStatus">Đang kết nối...</div>
+  <div id="lockScreen">
+    <div class="card" style="width:100%;max-width:360px;">
+      <div class="title">Đồ Nướng Em Beer • Chủ tiệm</div>
+      <div class="sub">Nhập mã PIN chủ tiệm để mở quản lý.</div>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN chủ tiệm (mặc định 2001)" />
+      <button class="primary" id="btnUnlock" type="button">Mở app</button>
     </div>
-    <button class="pill" id="btnRadar" type="button">GPS: Tắt</button>
-  </header>
-
-  <div class="bar">
-    <button class="pill" data-role="customer" type="button">Khách</button>
-    <button class="pill" data-role="staff" type="button">Thợ / Quầy</button>
-    <button class="pill" data-role="owner" type="button">Chủ tiệm</button>
-    <input id="phoneInput" type="tel" placeholder="SĐT khách (vd: 0912345678)" style="flex:1;min-width:140px;padding:6px 10px;font-size:12px;" />
   </div>
 
+  <header>
+    <div>
+      <h1>Đồ Nướng Em Beer</h1>
+      <div class="sub" id="syncStatus">Đang đồng bộ...</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="pill" id="btnSync" type="button">Đồng bộ</button>
+      <button class="pill" id="btnLock" type="button">Khóa</button>
+    </div>
+  </header>
+
   <main>
-    <div id="greetBanner" class="voucher hidden"></div>
-
-    <section id="tab-card" class="stack">
-      <div class="vip-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>THẺ THÀNH VIÊN TRONG MÁY</strong>
-          <span id="cardTier" style="color:var(--gold);font-weight:700;font-size:12px;">Hạng Cơ bản</span>
+    <!-- 1. DỊCH VỤ -->
+    <section id="tab-services" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Đặt nhanh & Tạo hóa đơn</div>
+        <div class="grid2">
+          <select id="quickCustomer"></select>
+          <select id="quickService"></select>
         </div>
-        <div style="font-size:24px;font-weight:800;" id="cardPoints">0 / 100 điểm</div>
-        <div class="bar-wrap"><div class="bar-fill" id="cardProgress"></div></div>
-        <div class="sub" id="giftHint">Còn 100 điểm nữa để mở quà tiếp theo.</div>
-        <div class="qr-box">
-          <div>
-            <div class="sub">Mã quét sau khi làm xong</div>
-            <strong id="cardCode" style="letter-spacing:1px;">NAIL-0912345678</strong>
-          </div>
-          <img id="qrImg" alt="QR" width="76" height="76" style="border-radius:8px;background:#fff;padding:3px;" />
+        <div class="grid2">
+          <input id="quickQty" type="number" min="1" value="1" placeholder="Số lượng" />
+          <button class="ok" id="btnQuickBill" type="button">Lên hóa đơn + Tích lần</button>
         </div>
       </div>
 
-      <div id="voucherBox" class="voucher hidden"></div>
-
-      <div class="card stack">
-        <div style="font-weight:700;color:var(--gold);">Mẫu / Dịch vụ bạn từng làm — Đặt lại ngay</div>
-        <div id="favList" class="sub">Chưa có món yêu thích. Chọn dịch vụ bên dưới để đặt lần đầu.</div>
-      </div>
-
-      <div class="card stack">
-        <div style="font-weight:700;">Bảng dịch vụ & đặt nhanh</div>
+      <div class="card">
+        <div class="title">Bảng dịch vụ (Thêm / Sửa món)</div>
+        <select id="editSvcSelect"></select>
+        <div class="grid3">
+          <input id="svcName" placeholder="Tên đồ ăn" />
+          <input id="svcPrice" type="number" min="0" placeholder="Giá" />
+          <button class="primary" id="btnSaveSvc" type="button">Lưu</button>
+        </div>
+        <div class="grid2">
+          <button id="btnNewSvc" type="button">Món mới</button>
+          <button class="danger" id="btnDelSvc" type="button">Xóa món</button>
+        </div>
         <div id="serviceList"></div>
       </div>
+
+      <div class="card">
+        <div class="title">Hóa đơn trong ngày</div>
+        <div id="todayBillsService" class="sub">Chưa có hóa đơn hôm nay.</div>
+      </div>
     </section>
 
-    <section id="tab-scan" class="stack hidden">
-      <div class="card stack">
-        <div style="font-weight:700;color:var(--accent);">Quét / Nhập mã tích điểm</div>
-        <input id="scanCodeInput" placeholder="Mã thẻ khách (vd: NAIL-0912345678)" />
+    <!-- 2. GIAO HÀNG -->
+    <section id="tab-delivery" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Lên đơn ship (từ tin nhắn khách)</div>
         <div class="grid2">
-          <select id="serviceSelect"></select>
-          <input id="amountInput" type="number" placeholder="Tiền hóa đơn (đ)" />
+          <input id="shipCustomer" placeholder="Tên khách nhận" />
+          <input id="shipNote" placeholder="SĐT / Địa chỉ / Ghi chú" />
         </div>
-        <button class="ok" id="btnAddPoints" type="button">Cộng điểm & lưu lượt ghé</button>
-      </div>
-
-      <div class="card stack" id="ownerSettings">
-        <div style="font-weight:700;color:var(--gold);">Cấu hình Tiệm, GPS & Voucher</div>
-        <div class="grid2">
-          <input id="shopLat" type="number" step="any" placeholder="Vĩ độ tiệm (lat)" />
-          <input id="shopLng" type="number" step="any" placeholder="Kinh độ tiệm (lng)" />
-        </div>
-        <div class="grid2">
-          <input id="radiusMeters" type="number" placeholder="Bán kính chào (m)" />
-          <input id="inactiveDays" type="number" placeholder="Ngày vắng tặng voucher" />
-        </div>
-        <div class="grid2">
-          <button class="primary" id="btnSaveConfig" type="button">Lưu cấu hình</button>
-          <button id="btnSimInactive" type="button">Test vắng 30 ngày</button>
+        <div class="grid3">
+          <select id="shipService"></select>
+          <input id="shipQty" type="number" min="1" value="1" placeholder="SL" />
+          <button class="primary" id="btnAddShip" type="button">Tạo đơn</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="font-weight:700;margin-bottom:6px;">Lịch đặt / Đơn gần đây</div>
-        <div id="orderList" class="sub">Chưa có đơn.</div>
+        <div class="title">Danh sách đơn ship</div>
+        <div id="shipList" class="sub">Chưa có đơn giao hàng.</div>
+      </div>
+
+      <div class="card">
+        <div class="title">Hóa đơn trong ngày (Giao hàng)</div>
+        <div id="todayBillsShip" class="sub">Chưa có hóa đơn ship hôm nay.</div>
       </div>
     </section>
 
-    <section id="tab-stats" class="stack hidden">
+    <!-- 3. KHÁCH HÀNG -->
+    <section id="tab-customers" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Thêm khách hàng</div>
+        <div class="grid3" style="grid-template-columns:3fr 1fr;">
+          <input id="newCustName" placeholder="Tên khách hàng" />
+          <button class="primary" id="btnAddCust" type="button">Thêm</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="title">Danh sách khách (Mốc 50 lần tặng quà • Voucher 10% tự reset)</div>
+        <div id="customerList" class="sub">Chưa có khách hàng.</div>
+      </div>
+    </section>
+
+    <!-- 4. THU / CHI -->
+    <section id="tab-finance" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Thêm khoản chi</div>
+        <div class="grid3">
+          <input id="expTitle" placeholder="Nội dung chi (than, cá, thịt...)" />
+          <input id="expAmount" type="number" min="0" placeholder="Số tiền" />
+          <button class="primary" id="btnAddExp" type="button">Lưu chi</button>
+        </div>
+      </div>
+
       <div class="grid2">
-        <div class="card"><div class="sub">Doanh thu</div><div id="kpiRev" style="font-size:20px;font-weight:800;">0đ</div></div>
-        <div class="card"><div class="sub">Lợi nhuận tạm tính</div><div id="kpiProfit" style="font-size:20px;font-weight:800;">0đ</div></div>
+        <div class="card">
+          <div class="sub">Tổng hợp hôm nay</div>
+          <div id="sumDay" style="font-size:13px;line-height:1.6;"></div>
+        </div>
+        <div class="card">
+          <div class="sub">Tổng hợp tháng này</div>
+          <div id="sumMonth" style="font-size:13px;line-height:1.6;"></div>
+        </div>
       </div>
+
       <div class="card">
-        <div style="font-weight:700;margin-bottom:6px;">Khách hàng & lượt ghé</div>
-        <div id="customerList" class="sub">Chưa có khách.</div>
+        <div class="title">Danh sách khoản chi</div>
+        <div id="expenseList" class="sub">Chưa có khoản chi.</div>
       </div>
     </section>
   </main>
 
   <nav>
-    <button class="active" data-tab="card" type="button">Thẻ & Đặt</button>
-    <button data-tab="scan" type="button">Quét điểm</button>
-    <button data-tab="stats" type="button">Báo cáo</button>
+    <button class="active" data-tab="services" type="button">Dịch vụ</button>
+    <button data-tab="delivery" type="button">Giao hàng</button>
+    <button data-tab="customers" type="button">Khách hàng</button>
+    <button data-tab="finance" type="button">Thu/chi</button>
   </nav>
 
   <script>
     const CLOUD_CFG = {
       url: 'https://ywewbzdpjerqmwwephhs.supabase.co',
       anonKey: 'sb_publishable_KMm7RYUYugtq4qCwmTT06g_t5KpcY',
-      appId: 'nail-apc-club'
+      appId: 'donuongembeer-main'
     };
-    const KEY = 'nail_apc_state_v1';
-    const SESSION_KEY = 'nail_apc_session_v1';
-    const STAFF_PIN = '1234';
+    const STATE_KEY = 'em_beer_owner_state_v1';
     const OWNER_PIN = '2001';
-    const GIFT_GOAL = 100;
+    const GOAL_VISITS = 50;
+
+    const todayKey = (d = new Date()) => d.toISOString().slice(0, 10);
+    const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
+    const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
     const defaultState = () => ({
-      config: { lat: 21.823, lng: 105.218, radius: 150, inactiveDays: 21, voucherCode: 'NAIL20', voucherText: 'Giảm 20% + tặng dưỡng móng' },
       services: [
-        { name: 'Sơn gel + nhặt da', price: 120000, cost: 25000 },
-        { name: 'Úp móng thiết kế', price: 250000, cost: 70000 },
-        { name: 'Combo gội + nail', price: 290000, cost: 80000 }
+        { id: 's1', name: 'Cá nướng', price: 120000 },
+        { id: 's2', name: 'Thịt xiên', price: 5000 }
       ],
-      customers: {},
-      orders: []
+      customers: [],
+      bills: [],
+      shipOrders: [],
+      expenses: []
     });
 
     let state = (() => {
-      try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+      try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(STATE_KEY) || '{}') }; }
       catch (_) { return defaultState(); }
     })();
 
-    let session = (() => {
-      try { return { role: 'customer', phone: '0912345678', ...JSON.parse(localStorage.getItem(SESSION_KEY) || '{}') }; }
-      catch (_) { return { role: 'customer', phone: '0912345678' }; }
-    })();
+    let activeTab = 'services';
+    let unlocked = sessionStorage.getItem('em_beer_owner_ok') === '1';
 
-    let tab = 'card', watchId = null, greetedNearby = false;
-    const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
-    const cleanPhone = (p) => (p || '').replace(/\D/g, '').slice(-10) || '0912345678';
-    const codeOf = (p) => 'NAIL-' + cleanPhone(p);
-
-    function distMeters(aLat, aLng, bLat, bLng) {
-      const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
-      const dLat = toRad(bLat - aLat), dLng = toRad(bLng - aLng);
-      const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
-      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-    }
-
-    function setStatus(msg, ok) {
+    function setSyncStatus(text, ok) {
       const el = document.getElementById('syncStatus');
-      el.textContent = msg;
+      el.textContent = text;
       el.style.color = ok ? '#ff9d52' : '#a1a1aa';
     }
 
     async function pullCloud() {
-      if (!navigator.onLine) return setStatus('Offline • Lưu máy', false);
+      if (!navigator.onLine) return setSyncStatus('Offline • Lưu máy', false);
       try {
         const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`, {
           headers: { apikey: CLOUD_CFG.anonKey, Authorization: `Bearer ${CLOUD_CFG.anonKey}` }
         });
         if (!res.ok) throw new Error(res.status);
         const rows = await res.json();
-        if (rows?.[0]?.data) { state = { ...defaultState(), ...rows[0].data }; localStorage.setItem(KEY, JSON.stringify(state)); }
-        setStatus('Online • Đã đồng bộ', true); render();
-      } catch (_) { setStatus('Offline • Chờ mạng', false); }
+        if (rows?.[0]?.data) {
+          state = { ...defaultState(), ...rows[0].data };
+          localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        }
+        setSyncStatus('Online • Đã đồng bộ', true);
+        render();
+      } catch (_) {
+        setSyncStatus('Offline • Chờ mạng', false);
+      }
     }
 
-    async function pushCloud() {
-      localStorage.setItem(KEY, JSON.stringify(state));
-      if (!navigator.onLine) return setStatus('Offline • Lưu máy', false);
+    async function saveAll() {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      if (!navigator.onLine) return setSyncStatus('Offline • Lưu máy', false);
       try {
         const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
           method: 'POST',
-          headers: { apikey: CLOUD_CFG.anonKey, Authorization: `Bearer ${CLOUD_CFG.anonKey}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+          headers: {
+            apikey: CLOUD_CFG.anonKey,
+            Authorization: `Bearer ${CLOUD_CFG.anonKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates'
+          },
           body: JSON.stringify({ app_id: CLOUD_CFG.appId, data: state, updated_at: new Date().toISOString() })
         });
         if (!res.ok) throw new Error(res.status);
-        setStatus('Online • Đã đồng bộ', true);
-      } catch (_) { setStatus('Offline • Lỗi đẩy', false); }
+        setSyncStatus('Online • Đã đồng bộ', true);
+      } catch (_) {
+        setSyncStatus('Offline • Lỗi đẩy', false);
+      }
     }
 
-    function checkVoucher(phone) {
-      const cust = state.customers[phone];
-      const box = document.getElementById('voucherBox');
-      if (!cust || !cust.lastVisitAt) return box.classList.add('hidden');
-      const days = Math.floor((Date.now() - new Date(cust.lastVisitAt).getTime()) / 86400000);
-      if (days >= (state.config.inactiveDays || 21)) {
-        const code = cust.voucher || state.config.voucherCode || 'NAIL20';
-        cust.voucher = code;
-        box.classList.remove('hidden');
-        box.innerHTML = `<strong>Lâu rồi chưa gặp (${days} ngày)!</strong> Tặng bạn mã <b>${code}</b> — ${state.config.voucherText}.`;
-      } else box.classList.add('hidden');
+    function ensureCustomer(name) {
+      const clean = (name || '').trim();
+      if (!clean) return null;
+      let c = state.customers.find((x) => x.name.toLowerCase() === clean.toLowerCase());
+      if (!c) {
+        c = { id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: clean, visits: 0, lastVisit: '', voucher10: 0 };
+        state.customers.unshift(c);
+      }
+      return c;
     }
 
-    window.quickOrder = (idx) => {
-      const svc = state.services[idx];
-      if (!svc) return;
-      const phone = cleanPhone(session.phone);
-      const cur = state.customers[phone] || { phone, points: 0, visits: 0, favorites: [] };
-      cur.favorites = Array.from(new Set([svc.name, ...(cur.favorites || [])])).slice(0, 5);
-      state.customers[phone] = cur;
-      state.orders.unshift({ id: 'o_' + Date.now(), phone, service: svc.name, price: svc.price, cost: svc.cost, status: 'pending', at: new Date().toISOString() });
-      pushCloud(); render();
-      alert(`Đã đặt "${svc.name}" cho SĐT ${phone}!`);
-    };
+    function recordVisitAndBill(customerName, itemName, qty, unitPrice, source) {
+      const count = Math.max(1, Number(qty) || 1);
+      const price = Math.max(0, Number(unitPrice) || 0);
+      const cust = ensureCustomer(customerName);
+      let discounted = false;
+      let total = count * price;
+
+      if (cust) {
+        cust.visits = (Number(cust.visits) || 0) + 1;
+        cust.lastVisit = todayKey();
+        if (cust.voucher10 > 0) {
+          total = Math.round(total * 0.9);
+          cust.voucher10 -= 1;
+          discounted = true;
+        }
+        if (cust.visits >= GOAL_VISITS) {
+          cust.voucher10 = (Number(cust.voucher10) || 0) + 1;
+          cust.visits = 0;
+        }
+      }
+
+      state.bills.unshift({
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        date: todayKey(),
+        month: monthKey(),
+        customer: cust ? cust.name : 'Khách lẻ',
+        item: itemName,
+        qty: count,
+        total,
+        discounted,
+        source
+      });
+    }
+
+    function daysSince(dateStr) {
+      if (!dateStr) return 'Chưa có';
+      const diff = Math.floor((Date.now() - new Date(dateStr + 'T00:00:00').getTime()) / 86400000);
+      return diff <= 0 ? 'Hôm nay' : diff + ' ngày';
+    }
 
     function render() {
-      const phone = cleanPhone(session.phone);
-      const isOwner = session.role === 'owner';
-      const isStaff = session.role === 'staff' || isOwner;
-
-      document.querySelectorAll('.bar [data-role]').forEach((b) => b.classList.toggle('active', b.dataset.role === session.role));
-      document.getElementById('phoneInput').value = phone;
-      document.querySelector('nav [data-tab="scan"]').classList.toggle('hidden', !isStaff);
-      document.querySelector('nav [data-tab="stats"]').classList.toggle('hidden', !isOwner);
-      document.getElementById('ownerSettings').classList.toggle('hidden', !isOwner);
-      if (!isStaff && tab === 'scan') tab = 'card';
-      if (!isOwner && tab === 'stats') tab = 'card';
-
-      ['card', 'scan', 'stats'].forEach((t) => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', tab !== t);
-        document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', tab === t);
+      document.getElementById('lockScreen').classList.toggle('hidden', unlocked);
+      ['services', 'delivery', 'customers', 'finance'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
+        document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', activeTab === t);
       });
 
-      const cust = state.customers[phone] || { phone, points: 0, visits: 0, favorites: [] };
-      const pts = Number(cust.points) || 0;
-      const pct = Math.min(100, Math.round((pts % GIFT_GOAL) / GIFT_GOAL * 100));
-      document.getElementById('cardPoints').textContent = `${pts} điểm • ${cust.visits || 0} lượt ghé`;
-      document.getElementById('cardTier').textContent = pts >= 300 ? 'Hạng VIP' : pts >= 100 ? 'Thân thiết' : 'Cơ bản';
-      document.getElementById('cardProgress').style.width = pct + '%';
-      document.getElementById('giftHint').textContent = `Còn ${GIFT_GOAL - (pts % GIFT_GOAL)} điểm nữa để mở quà tiếp theo.`;
-      document.getElementById('cardCode').textContent = codeOf(phone);
-      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(codeOf(phone))}`;
-      document.getElementById('scanCodeInput').value = codeOf(phone);
-      checkVoucher(phone);
+      const svcOpts = state.services.map((s, i) => `<option value="${i}">${s.name} — ${fmt(s.price)}</option>`).join('');
+      document.getElementById('quickService').innerHTML = svcOpts;
+      document.getElementById('shipService').innerHTML = svcOpts;
 
-      const favs = cust.favorites || [];
-      document.getElementById('favList').innerHTML = favs.length
-        ? favs.map((name) => {
-            const idx = Math.max(0, state.services.findIndex((s) => s.name === name));
-            return `<div class="row"><div><strong>${name}</strong></div><button class="primary" onclick="quickOrder(${idx})">Đặt lại</button></div>`;
-          }).join('')
-        : 'Chưa có món yêu thích. Chọn dịch vụ bên dưới để đặt lần đầu.';
+      const editSel = document.getElementById('editSvcSelect');
+      editSel.innerHTML = `<option value="">-- Tạo món mới --</option>` + state.services.map((s, i) => `<option value="${i}">${s.name} (${fmt(s.price)})</option>`).join('');
 
-      document.getElementById('serviceList').innerHTML = state.services.map((s, i) =>
-        `<div class="row"><div><strong>${s.name}</strong><div class="sub">${fmt(s.price)}</div></div><button class="ok" onclick="quickOrder(${i})">Đặt</button></div>`
+      const custOpts = `<option value="">Khách lẻ (không tích lần)</option>` + state.customers.map((c) => `<option value="${c.name}">${c.name} (${c.visits}/${GOAL_VISITS})</option>`).join('');
+      document.getElementById('quickCustomer').innerHTML = custOpts;
+
+      document.getElementById('serviceList').innerHTML = state.services.map((s) =>
+        `<div class="row"><strong>${s.name}</strong><span>${fmt(s.price)}</span></div>`
       ).join('');
 
-      document.getElementById('serviceSelect').innerHTML = state.services.map((s, i) => `<option value="${i}">${s.name} (${fmt(s.price)})</option>`).join('');
-      document.getElementById('shopLat').value = state.config.lat;
-      document.getElementById('shopLng').value = state.config.lng;
-      document.getElementById('radiusMeters').value = state.config.radius;
-      document.getElementById('inactiveDays').value = state.config.inactiveDays;
+      const td = todayKey();
+      const tm = monthKey();
+      const billsToday = state.bills.filter((b) => b.date === td);
+      const billsServiceToday = billsToday.filter((b) => b.source === 'service');
+      const billsShipToday = billsToday.filter((b) => b.source === 'ship');
 
-      document.getElementById('orderList').innerHTML = state.orders.length
-        ? state.orders.slice(0, 12).map((o) => `<div class="row"><div><strong>${o.phone}</strong> • ${o.service}<div class="sub">${o.status === 'done' ? 'Xong' : 'Chờ làm'}</div></div><div>${fmt(o.price)}</div></div>`).join('')
-        : 'Chưa có đơn.';
+      const renderBills = (arr, emptyText) => arr.length
+        ? arr.map((b) => `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${b.customer}${b.discounted ? ' (-10%)' : ''}</span></div><strong>${fmt(b.total)}</strong></div>`).join('')
+        : emptyText;
 
-      const rev = state.orders.reduce((s, x) => s + (Number(x.price) || 0), 0);
-      const cost = state.orders.reduce((s, x) => s + (Number(x.cost) || 0), 0);
-      document.getElementById('kpiRev').textContent = fmt(rev);
-      document.getElementById('kpiProfit').textContent = fmt(rev - cost);
+      document.getElementById('todayBillsService').innerHTML = renderBills(billsServiceToday, 'Chưa có hóa đơn dịch vụ hôm nay.');
+      document.getElementById('todayBillsShip').innerHTML = renderBills(billsShipToday, 'Chưa có hóa đơn giao hàng hôm nay.');
 
-      const custRows = Object.values(state.customers || {});
-      document.getElementById('customerList').innerHTML = custRows.length
-        ? custRows.map((c) => `<div class="row"><div><strong>${c.phone}</strong><div class="sub">${(c.favorites || []).join(', ') || 'Chưa chọn'}</div></div><div>${c.points || 0} điểm</div></div>`).join('')
-        : 'Chưa có khách.';
+      document.getElementById('shipList').innerHTML = state.shipOrders.length
+        ? state.shipOrders.map((o) => `
+          <div class="row">
+            <div>
+              <strong>${o.customer}</strong> • ${o.item} x${o.qty} (${fmt(o.total)})
+              <div class="sub">${o.note || ''} • <span class="badge ${o.status === 'done' ? 'done' : 'wait'}">${o.status === 'done' ? 'Thành công' : 'Chờ'}</span></div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              ${o.status !== 'done' ? `<button class="ok" style="width:auto;padding:6px 10px;" onclick="completeShip('${o.id}')">Thành công</button>` : ''}
+              <button class="danger" style="width:auto;padding:6px 8px;" onclick="delShip('${o.id}')">Xóa</button>
+            </div>
+          </div>`).join('')
+        : 'Chưa có đơn giao hàng.';
+
+      document.getElementById('customerList').innerHTML = state.customers.length
+        ? state.customers.map((c) => `
+          <div class="row">
+            <div>
+              <strong>${c.name}</strong>
+              ${c.voucher10 > 0 ? `<span class="voucher">Voucher -10% (x${c.voucher10})</span>` : ''}
+              <div class="sub">Số lần: <b>${c.visits}/${GOAL_VISITS}</b> • Vắng: ${daysSince(c.lastVisit)}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="primary" style="width:auto;padding:6px 10px;" onclick="bumpCustomer('${c.id}')">+1 lần</button>
+              <button class="danger" style="width:auto;padding:6px 8px;" onclick="delCustomer('${c.id}')">Xóa</button>
+            </div>
+          </div>`).join('')
+        : 'Chưa có khách hàng.';
+
+      const revDay = billsToday.reduce((s, b) => s + (Number(b.total) || 0), 0);
+      const expDay = state.expenses.filter((e) => e.date === td).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const revMonth = state.bills.filter((b) => b.month === tm).reduce((s, b) => s + (Number(b.total) || 0), 0);
+      const expMonth = state.expenses.filter((e) => e.month === tm).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      document.getElementById('sumDay').innerHTML = `Thu: <b>${fmt(revDay)}</b><br>Chi: <b>${fmt(expDay)}</b><br>Còn: <b>${fmt(revDay - expDay)}</b>`;
+      document.getElementById('sumMonth').innerHTML = `Thu: <b>${fmt(revMonth)}</b><br>Chi: <b>${fmt(expMonth)}</b><br>Còn: <b>${fmt(revMonth - expMonth)}</b>`;
+
+      document.getElementById('expenseList').innerHTML = state.expenses.length
+        ? state.expenses.map((e) => `<div class="row"><div><strong>${e.title}</strong><div class="sub">${e.date}</div></div><strong>-${fmt(e.amount)}</strong></div>`).join('')
+        : 'Chưa có khoản chi.';
     }
 
-    document.querySelectorAll('.bar [data-role]').forEach((b) => {
-      b.onclick = () => {
-        const r = b.dataset.role;
-        if (r === 'staff' && prompt('PIN Thợ/Quầy:') !== STAFF_PIN) return alert('Sai PIN');
-        if (r === 'owner' && prompt('PIN Chủ tiệm:') !== OWNER_PIN) return alert('Sai PIN');
-        session.role = r; localStorage.setItem(SESSION_KEY, JSON.stringify(session)); render();
-      };
-    });
+    document.getElementById('btnUnlock').onclick = () => {
+      if (document.getElementById('pinInput').value.trim() !== OWNER_PIN) return alert('Sai PIN chủ tiệm');
+      unlocked = true; sessionStorage.setItem('em_beer_owner_ok', '1'); render();
+    };
+    document.getElementById('btnLock').onclick = () => { unlocked = false; sessionStorage.removeItem('em_beer_owner_ok'); render(); };
+    document.getElementById('btnSync').onclick = pullCloud;
+    document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { activeTab = b.dataset.tab; render(); }; });
 
-    document.getElementById('phoneInput').onchange = (e) => {
-      session.phone = cleanPhone(e.target.value);
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session)); render();
+    document.getElementById('editSvcSelect').onchange = (e) => {
+      const s = state.services[Number(e.target.value)];
+      document.getElementById('svcName').value = s ? s.name : '';
+      document.getElementById('svcPrice').value = s ? s.price : '';
+    };
+    document.getElementById('btnNewSvc').onclick = () => {
+      document.getElementById('editSvcSelect').value = '';
+      document.getElementById('svcName').value = '';
+      document.getElementById('svcPrice').value = '';
+    };
+    document.getElementById('btnSaveSvc').onclick = () => {
+      const name = document.getElementById('svcName').value.trim();
+      const price = Number(document.getElementById('svcPrice').value) || 0;
+      if (!name) return alert('Nhập tên đồ ăn');
+      const idx = document.getElementById('editSvcSelect').value;
+      if (idx !== '' && state.services[Number(idx)]) state.services[Number(idx)].name = name, state.services[Number(idx)].price = price;
+      else state.services.push({ id: 's_' + Date.now(), name, price });
+      saveAll(); render();
+    };
+    document.getElementById('btnDelSvc').onclick = () => {
+      const idx = document.getElementById('editSvcSelect').value;
+      if (idx === '') return;
+      state.services.splice(Number(idx), 1);
+      saveAll(); render();
     };
 
-    document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
-
-    document.getElementById('btnAddPoints').onclick = () => {
-      const phone = cleanPhone(document.getElementById('scanCodeInput').value);
-      const svc = state.services[Number(document.getElementById('serviceSelect').value) || 0] || { name: 'Làm nail', price: 120000, cost: 25000 };
-      const amount = Number(document.getElementById('amountInput').value) || svc.price;
-      const points = Math.max(5, Math.round(amount / 10000));
-      const cur = state.customers[phone] || { phone, points: 0, visits: 0, favorites: [] };
-      cur.points += points; cur.visits += 1; cur.lastVisitAt = new Date().toISOString();
-      cur.favorites = Array.from(new Set([svc.name, ...(cur.favorites || [])])).slice(0, 5);
-      delete cur.voucher;
-      state.customers[phone] = cur;
-      state.orders.unshift({ id: 'o_' + Date.now(), phone, service: svc.name, price: amount, cost: svc.cost, status: 'done', at: new Date().toISOString() });
-      pushCloud(); render(); alert(`Đã cộng ${points} điểm cho ${phone}`);
+    document.getElementById('btnQuickBill').onclick = () => {
+      const s = state.services[Number(document.getElementById('quickService').value) || 0];
+      if (!s) return alert('Chưa có dịch vụ');
+      const custName = document.getElementById('quickCustomer').value;
+      const qty = Math.max(1, Number(document.getElementById('quickQty').value) || 1);
+      recordVisitAndBill(custName, s.name, qty, s.price, 'service');
+      saveAll(); render();
+      alert('Đã lên hóa đơn và cập nhật số lần');
     };
 
-    document.getElementById('btnSaveConfig').onclick = () => {
-      state.config = {
-        ...state.config,
-        lat: Number(document.getElementById('shopLat').value) || state.config.lat,
-        lng: Number(document.getElementById('shopLng').value) || state.config.lng,
-        radius: Number(document.getElementById('radiusMeters').value) || 150,
-        inactiveDays: Number(document.getElementById('inactiveDays').value) || 21
-      };
-      pushCloud(); alert('Đã lưu cấu hình');
+    document.getElementById('btnAddShip').onclick = () => {
+      const customer = document.getElementById('shipCustomer').value.trim();
+      if (!customer) return alert('Nhập tên khách nhận');
+      const s = state.services[Number(document.getElementById('shipService').value) || 0];
+      const qty = Math.max(1, Number(document.getElementById('shipQty').value) || 1);
+      const note = document.getElementById('shipNote').value.trim();
+      state.shipOrders.unshift({
+        id: 'sh_' + Date.now(),
+        customer, note, item: s ? s.name : 'Đồ nướng', qty, total: (s ? s.price : 0) * qty,
+        status: 'wait', date: todayKey()
+      });
+      document.getElementById('shipCustomer').value = '';
+      document.getElementById('shipNote').value = '';
+      saveAll(); render();
     };
 
-    document.getElementById('btnSimInactive').onclick = () => {
-      const phone = cleanPhone(session.phone);
-      const cur = state.customers[phone] || { phone, points: 40, visits: 1, favorites: ['Sơn gel + nhặt da'] };
-      cur.lastVisitAt = new Date(Date.now() - 30 * 86400000).toISOString();
-      state.customers[phone] = cur;
-      pushCloud(); render(); alert('Đã giả lập 30 ngày chưa ghé');
+    window.completeShip = (id) => {
+      const o = state.shipOrders.find((x) => x.id === id);
+      if (!o || o.status === 'done') return;
+      o.status = 'done';
+      recordVisitAndBill(o.customer, o.item, o.qty, o.total / Math.max(1, o.qty), 'ship');
+      saveAll(); render();
+    };
+    window.delShip = (id) => {
+      state.shipOrders = state.shipOrders.filter((x) => x.id !== id);
+      saveAll(); render();
     };
 
-    document.getElementById('btnRadar').onclick = () => {
-      const btn = document.getElementById('btnRadar');
-      if (watchId !== null) { navigator.geolocation?.clearWatch(watchId); watchId = null; btn.textContent = 'GPS: Tắt'; return; }
-      if (!navigator.geolocation) return alert('Máy chưa bật GPS');
-      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
-      btn.textContent = 'GPS: Đang dò';
-      watchId = navigator.geolocation.watchPosition((pos) => {
-        const d = distMeters(pos.coords.latitude, pos.coords.longitude, state.config.lat, state.config.lng);
-        if (d <= state.config.radius && !greetedNearby) {
-          greetedNearby = true;
-          const msg = `Chào bạn, bạn đang cách tiệm Nail APC Club ${Math.round(d)}m — ghé làm móng xinh nhé!`;
-          const banner = document.getElementById('greetBanner');
-          banner.textContent = msg; banner.classList.remove('hidden');
-          if ('Notification' in window && Notification.permission === 'granted') new Notification('Nail APC Club', { body: msg });
-        }
-      }, () => { btn.textContent = 'GPS: Lỗi'; }, { enableHighAccuracy: true });
+    document.getElementById('btnAddCust').onclick = () => {
+      const name = document.getElementById('newCustName').value.trim();
+      if (!name) return alert('Nhập tên khách');
+      ensureCustomer(name);
+      document.getElementById('newCustName').value = '';
+      saveAll(); render();
+    };
+    window.bumpCustomer = (id) => {
+      const c = state.customers.find((x) => x.id === id);
+      if (!c) return;
+      recordVisitAndBill(c.name, state.services[0]?.name || 'Đồ nướng', 1, state.services[0]?.price || 0, 'service');
+      saveAll(); render();
+    };
+    window.delCustomer = (id) => {
+      state.customers = state.customers.filter((x) => x.id !== id);
+      saveAll(); render();
+    };
+
+    document.getElementById('btnAddExp').onclick = () => {
+      const title = document.getElementById('expTitle').value.trim();
+      const amount = Number(document.getElementById('expAmount').value) || 0;
+      if (!title || amount <= 0) return alert('Nhập nội dung và số tiền chi');
+      state.expenses.unshift({ id: 'e_' + Date.now(), title, amount, date: todayKey(), month: monthKey() });
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expAmount').value = '';
+      saveAll(); render();
     };
 
     render();
