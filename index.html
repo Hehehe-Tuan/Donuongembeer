@@ -333,26 +333,126 @@ async function pushCloudState(nextState) {
   return true;
 }
     
-if (typeof saveState === 'function') {
-  const __localSaveState = saveState;
-  saveState = function () {
-    __localSaveState();
-    pushCloudState(state).catch(() => {});
-  };
-}
+(() => {
+  const ROLE_KEY = 'em_beer_session_v1';
+  const OWNER_PIN = '2001';
+  const STAFF_PIN = '1234';
 
-pullCloudState().then((cloudData) => {
-  if (!cloudData) return;
-  if (Array.isArray(cloudData.menu)) state.menu = cloudData.menu;
-  if (Array.isArray(cloudData.orders)) state.orders = cloudData.orders;
-  if (cloudData.customers && typeof cloudData.customers === 'object') {
-    state.customers = cloudData.customers;
+  const getSession = () => {
+    try { return JSON.parse(localStorage.getItem(ROLE_KEY) || '{}'); } catch (_) { return {}; }
+  };
+  const setSession = (next) => {
+    const s = { ...getSession(), ...next };
+    localStorage.setItem(ROLE_KEY, JSON.stringify(s));
+    return s;
+  };
+
+  function setSyncBadge(text, isOnline) {
+    const el = Array.from(document.querySelectorAll('header * , body *')).find(
+      (n) => n.children.length === 0 && /Chế độ offline|Online|Offline/i.test(n.textContent || '')
+    );
+    if (!el) return;
+    el.textContent = /Chi nhánh/i.test(el.textContent)
+      ? el.textContent.replace(/(Chế độ offline|Online.*|Offline.*)/i, text)
+      : text;
+    el.style.color = isOnline ? '#ff7a1a' : '#a3a3a3';
   }
-  if (typeof localStorage !== 'undefined' && typeof KEY !== 'undefined') {
-    localStorage.setItem(KEY, JSON.stringify(state));
+
+  function applyRoleUI() {
+    const role = getSession().role || 'owner';
+    let bar = document.getElementById('roleSwitchBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'roleSwitchBar';
+      bar.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin:8px 12px 0;border-radius:10px;background:#1c1917;border:1px solid #ea580c;font-size:12px;';
+      bar.innerHTML = `
+        <span style="color:#fdba74;font-weight:700;">Vai trò:</span>
+        <button type="button" data-role="owner" style="padding:4px 10px;border-radius:8px;border:0;">Chủ</button>
+        <button type="button" data-role="staff" style="padding:4px 10px;border-radius:8px;border:0;">Nhân viên</button>
+        <button type="button" data-role="customer" style="padding:4px 10px;border-radius:8px;border:0;">Khách</button>
+        <input id="rolePhoneInput" type="tel" placeholder="SĐT" style="width:105px;padding:4px 8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;" />
+      `;
+      const anchor = document.querySelector('main') || document.body.firstElementChild;
+      anchor?.parentNode?.insertBefore(bar, anchor);
+
+      const inp = bar.querySelector('#rolePhoneInput');
+      inp.value = getSession().phone || '';
+      inp.addEventListener('change', () => setSession({ phone: inp.value.trim() }));
+
+      bar.querySelectorAll('button[data-role]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const r = b.dataset.role;
+          if (r === 'owner' && prompt('PIN Chủ:') !== OWNER_PIN) return alert('Sai PIN Chủ');
+          if (r === 'staff' && prompt('PIN NV:') !== STAFF_PIN) return alert('Sai PIN NV');
+          setSession({ role: r });
+          applyRoleUI();
+        });
+      });
+    }
+
+    bar.querySelectorAll('button[data-role]').forEach((b) => {
+      const on = b.dataset.role === role;
+      b.style.background = on ? '#ea580c' : '#292524';
+      b.style.color = '#fff';
+      b.style.fontWeight = on ? '700' : '400';
+    });
+
+    const isCustomer = role === 'customer';
+    const isStaff = role === 'staff';
+    ['kpiRev', 'kpiProfit'].forEach((id) => {
+      const card = document.getElementById(id)?.closest('.card, .kpi, [class*="card"]') || document.getElementById(id)?.parentElement;
+      if (card) card.style.display = isCustomer ? 'none' : '';
+    });
+    document.querySelectorAll('button, [role="button"]').forEach((el) => {
+      const t = (el.textContent || '').trim();
+      if (el.closest('nav, footer, [class*="nav"]')) {
+        el.style.display = isCustomer && /Khách hàng|Bán hàng/i.test(t) ? 'none' : '';
+      }
+      if (/Xóa|Giá vốn|Xoá/i.test(t)) {
+        el.disabled = isStaff;
+        el.style.opacity = isStaff ? '0.45' : '';
+      }
+    });
   }
-  render();
-}).catch(() => {});
+
+  if (typeof saveState === 'function') {
+    const __save = saveState;
+    saveState = function () {
+      __save();
+      if (typeof pushCloudState === 'function') {
+        pushCloudState(state)
+          .then(() => setSyncBadge('Online • Đã đồng bộ', true))
+          .catch(() => setSyncBadge('Offline • Chờ mạng', false));
+      }
+    };
+  }
+
+  if (typeof render === 'function') {
+    const __render = render;
+    render = function () {
+      __render();
+      applyRoleUI();
+      const online = navigator.onLine && typeof hasCloudConfig === 'function' && hasCloudConfig();
+      setSyncBadge(online ? 'Online • Sẵn sàng' : 'Offline • Cục bộ', online);
+    };
+  }
+
+  if (typeof pullCloudState === 'function') {
+    pullCloudState().then((d) => {
+      if (!d) return setSyncBadge('Offline • Cục bộ', false);
+      if (Array.isArray(d.menu)) state.menu = d.menu;
+      if (Array.isArray(d.orders)) state.orders = d.orders;
+      if (d.customers && typeof d.customers === 'object') state.customers = d.customers;
+      if (typeof KEY !== 'undefined') localStorage.setItem(KEY, JSON.stringify(state));
+      setSyncBadge('Online • Đã đồng bộ', true);
+      render();
+    }).catch(() => setSyncBadge('Offline • Chờ mạng', false));
+  }
+
+  applyRoleUI();
+  if (typeof render === 'function') render();
+})();
+
 
   </script>
 </body>
