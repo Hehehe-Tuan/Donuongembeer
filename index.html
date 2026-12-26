@@ -33,10 +33,11 @@
     button { cursor:pointer; }
     button.primary { background:var(--accent); border-color:var(--accent); font-weight:700; }
     button.ok { background:var(--ok); border-color:var(--ok); color:#07130a; font-weight:700; }
+    button.gold { background:var(--gold); border-color:var(--gold); color:#1a1204; font-weight:700; }
     button.danger { background:transparent; border-color:#5c2424; color:#fca5a5; }
     .row {
       display:flex; justify-content:space-between; align-items:center; gap:8px;
-      padding:8px 0; border-bottom:1px solid #26242b;
+      padding:8px 0; border-bottom:1px solid #26242b; flex-wrap:wrap;
     }
     .row:last-child { border-bottom:0; }
     .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
@@ -61,7 +62,7 @@
     <div class="card" style="width:100%;max-width:360px;">
       <div class="title">Đồ Nướng Em Beer • Chủ tiệm</div>
       <div class="sub">Nhập mã PIN chủ tiệm để mở quản lý.</div>
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN chủ tiệm (mặc định 2001)" />
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mã PIN" />
       <button class="primary" id="btnUnlock" type="button">Mở app</button>
     </div>
   </div>
@@ -118,7 +119,7 @@
       <div class="card">
         <div class="title">Lên đơn ship (từ tin nhắn khách)</div>
         <div class="grid2">
-          <input id="shipCustomer" placeholder="Tên khách nhận" />
+          <input id="shipCustomer" list="customerNameList" placeholder="Tên khách nhận" />
           <input id="shipNote" placeholder="SĐT / Địa chỉ / Ghi chú" />
         </div>
         <div class="grid3">
@@ -150,7 +151,7 @@
       </div>
 
       <div class="card">
-        <div class="title">Danh sách khách (Mốc 50 lần tặng quà • Voucher 10% tự reset)</div>
+        <div class="title">Danh sách khách (Đủ 50 lần do chủ trao quà & reset)</div>
         <div id="customerList" class="sub">Chưa có khách hàng.</div>
       </div>
     </section>
@@ -184,6 +185,8 @@
     </section>
   </main>
 
+  <datalist id="customerNameList"></datalist>
+
   <nav>
     <button class="active" data-tab="services" type="button">Dịch vụ</button>
     <button data-tab="delivery" type="button">Giao hàng</button>
@@ -198,7 +201,7 @@
       appId: 'donuongembeer-main'
     };
     const STATE_KEY = 'em_beer_owner_state_v1';
-    const OWNER_PIN = '2001';
+    const OWNER_PIN = '2502';
     const GOAL_VISITS = 50;
 
     const todayKey = (d = new Date()) => d.toISOString().slice(0, 10);
@@ -270,15 +273,33 @@
       }
     }
 
+    function findCustomerByName(name) {
+      const clean = (name || '').trim().toLowerCase();
+      if (!clean) return null;
+      return state.customers.find((x) => x.name.trim().toLowerCase() === clean) || null;
+    }
+
     function ensureCustomer(name) {
       const clean = (name || '').trim();
       if (!clean) return null;
-      let c = state.customers.find((x) => x.name.toLowerCase() === clean.toLowerCase());
+      let c = findCustomerByName(clean);
       if (!c) {
-        c = { id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: clean, visits: 0, lastVisit: '', voucher10: 0 };
+        c = { id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: clean, visits: 0, lastVisit: '', voucher10: 0, giftsGiven: 0 };
         state.customers.unshift(c);
       }
       return c;
+    }
+
+    function syncCustomerNamesInOrders(oldName, newName) {
+      const oldKey = (oldName || '').trim().toLowerCase();
+      const cleanNew = (newName || '').trim();
+      if (!oldKey || !cleanNew) return;
+      state.bills.forEach((b) => {
+        if ((b.customer || '').trim().toLowerCase() === oldKey) b.customer = cleanNew;
+      });
+      state.shipOrders.forEach((o) => {
+        if ((o.customer || '').trim().toLowerCase() === oldKey) o.customer = cleanNew;
+      });
     }
 
     function recordVisitAndBill(customerName, itemName, qty, unitPrice, source) {
@@ -296,16 +317,13 @@
           cust.voucher10 -= 1;
           discounted = true;
         }
-        if (cust.visits >= GOAL_VISITS) {
-          cust.voucher10 = (Number(cust.voucher10) || 0) + 1;
-          cust.visits = 0;
-        }
       }
 
       state.bills.unshift({
         id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         date: todayKey(),
         month: monthKey(),
+        customerId: cust ? cust.id : null,
         customer: cust ? cust.name : 'Khách lẻ',
         item: itemName,
         qty: count,
@@ -337,6 +355,7 @@
 
       const custOpts = `<option value="">Khách lẻ (không tích lần)</option>` + state.customers.map((c) => `<option value="${c.name}">${c.name} (${c.visits}/${GOAL_VISITS})</option>`).join('');
       document.getElementById('quickCustomer').innerHTML = custOpts;
+      document.getElementById('customerNameList').innerHTML = state.customers.map((c) => `<option value="${c.name}"></option>`).join('');
 
       document.getElementById('serviceList').innerHTML = state.services.map((s) =>
         `<div class="row"><strong>${s.name}</strong><span>${fmt(s.price)}</span></div>`
@@ -349,39 +368,53 @@
       const billsShipToday = billsToday.filter((b) => b.source === 'ship');
 
       const renderBills = (arr, emptyText) => arr.length
-        ? arr.map((b) => `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${b.customer}${b.discounted ? ' (-10%)' : ''}</span></div><strong>${fmt(b.total)}</strong></div>`).join('')
+        ? arr.map((b) => {
+            const matched = b.customerId ? state.customers.find((c) => c.id === b.customerId) : findCustomerByName(b.customer);
+            const label = matched ? matched.name : b.customer;
+            return `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${label}${b.discounted ? ' (-10%)' : ''}</span></div><strong>${fmt(b.total)}</strong></div>`;
+          }).join('')
         : emptyText;
 
       document.getElementById('todayBillsService').innerHTML = renderBills(billsServiceToday, 'Chưa có hóa đơn dịch vụ hôm nay.');
       document.getElementById('todayBillsShip').innerHTML = renderBills(billsShipToday, 'Chưa có hóa đơn giao hàng hôm nay.');
 
       document.getElementById('shipList').innerHTML = state.shipOrders.length
-        ? state.shipOrders.map((o) => `
-          <div class="row">
-            <div>
-              <strong>${o.customer}</strong> • ${o.item} x${o.qty} (${fmt(o.total)})
-              <div class="sub">${o.note || ''} • <span class="badge ${o.status === 'done' ? 'done' : 'wait'}">${o.status === 'done' ? 'Thành công' : 'Chờ'}</span></div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              ${o.status !== 'done' ? `<button class="ok" style="width:auto;padding:6px 10px;" onclick="completeShip('${o.id}')">Thành công</button>` : ''}
-              <button class="danger" style="width:auto;padding:6px 8px;" onclick="delShip('${o.id}')">Xóa</button>
-            </div>
-          </div>`).join('')
+        ? state.shipOrders.map((o) => {
+            const matched = o.customerId ? state.customers.find((c) => c.id === o.customerId) : findCustomerByName(o.customer);
+            const label = matched ? matched.name : o.customer;
+            return `
+              <div class="row">
+                <div>
+                  <strong>${label}</strong> • ${o.item} x${o.qty} (${fmt(o.total)})
+                  <div class="sub">${o.note || ''} • <span class="badge ${o.status === 'done' ? 'done' : 'wait'}">${o.status === 'done' ? 'Thành công' : 'Chờ'}</span></div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${o.status !== 'done' ? `<button class="ok" style="width:auto;padding:6px 10px;" onclick="completeShip('${o.id}')">Thành công</button>` : ''}
+                  <button class="danger" style="width:auto;padding:6px 8px;" onclick="delShip('${o.id}')">Xóa</button>
+                </div>
+              </div>`;
+          }).join('')
         : 'Chưa có đơn giao hàng.';
 
       document.getElementById('customerList').innerHTML = state.customers.length
-        ? state.customers.map((c) => `
-          <div class="row">
-            <div>
-              <strong>${c.name}</strong>
-              ${c.voucher10 > 0 ? `<span class="voucher">Voucher -10% (x${c.voucher10})</span>` : ''}
-              <div class="sub">Số lần: <b>${c.visits}/${GOAL_VISITS}</b> • Vắng: ${daysSince(c.lastVisit)}</div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="primary" style="width:auto;padding:6px 10px;" onclick="bumpCustomer('${c.id}')">+1 lần</button>
-              <button class="danger" style="width:auto;padding:6px 8px;" onclick="delCustomer('${c.id}')">Xóa</button>
-            </div>
-          </div>`).join('')
+        ? state.customers.map((c) => {
+            const readyGift = (Number(c.visits) || 0) >= GOAL_VISITS;
+            return `
+              <div class="row">
+                <div>
+                  <strong>${c.name}</strong>
+                  ${readyGift ? `<span class="voucher">Đủ 50 lần • Chờ trao quà</span>` : ''}
+                  ${c.voucher10 > 0 ? `<span class="voucher">Voucher -10% (x${c.voucher10})</span>` : ''}
+                  <div class="sub">Số lần: <b>${c.visits}/${GOAL_VISITS}</b> • Đã tặng: ${c.giftsGiven || 0} • Vắng: ${daysSince(c.lastVisit)}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${readyGift ? `<button class="gold" style="width:auto;padding:6px 10px;" onclick="redeemGift('${c.id}')">Trao quà & Reset</button>` : ''}
+                  <button class="pill" onclick="renameCustomer('${c.id}')">Đổi tên</button>
+                  <button class="primary" style="width:auto;padding:6px 10px;" onclick="bumpCustomer('${c.id}')">+1 lần</button>
+                  <button class="danger" style="width:auto;padding:6px 8px;" onclick="delCustomer('${c.id}')">Xóa</button>
+                </div>
+              </div>`;
+          }).join('')
         : 'Chưa có khách hàng.';
 
       const revDay = billsToday.reduce((s, b) => s + (Number(b.total) || 0), 0);
@@ -398,8 +431,12 @@
     }
 
     document.getElementById('btnUnlock').onclick = () => {
-      if (document.getElementById('pinInput').value.trim() !== OWNER_PIN) return alert('Sai PIN chủ tiệm');
-      unlocked = true; sessionStorage.setItem('em_beer_owner_ok', '1'); render();
+      const inp = document.getElementById('pinInput');
+      if (inp.value.trim() !== OWNER_PIN) return alert('Sai PIN chủ tiệm');
+      inp.value = '';
+      unlocked = true;
+      sessionStorage.setItem('em_beer_owner_ok', '1');
+      render();
     };
     document.getElementById('btnLock').onclick = () => { unlocked = false; sessionStorage.removeItem('em_beer_owner_ok'); render(); };
     document.getElementById('btnSync').onclick = pullCloud;
@@ -420,8 +457,12 @@
       const price = Number(document.getElementById('svcPrice').value) || 0;
       if (!name) return alert('Nhập tên đồ ăn');
       const idx = document.getElementById('editSvcSelect').value;
-      if (idx !== '' && state.services[Number(idx)]) state.services[Number(idx)].name = name, state.services[Number(idx)].price = price;
-      else state.services.push({ id: 's_' + Date.now(), name, price });
+      if (idx !== '' && state.services[Number(idx)]) {
+        state.services[Number(idx)].name = name;
+        state.services[Number(idx)].price = price;
+      } else {
+        state.services.push({ id: 's_' + Date.now(), name, price });
+      }
       saveAll(); render();
     };
     document.getElementById('btnDelSvc').onclick = () => {
@@ -438,7 +479,7 @@
       const qty = Math.max(1, Number(document.getElementById('quickQty').value) || 1);
       recordVisitAndBill(custName, s.name, qty, s.price, 'service');
       saveAll(); render();
-      alert('Đã lên hóa đơn và cập nhật số lần');
+      alert('Đã lên hóa đơn và tự tích lần');
     };
 
     document.getElementById('btnAddShip').onclick = () => {
@@ -447,10 +488,17 @@
       const s = state.services[Number(document.getElementById('shipService').value) || 0];
       const qty = Math.max(1, Number(document.getElementById('shipQty').value) || 1);
       const note = document.getElementById('shipNote').value.trim();
+      const cust = ensureCustomer(customer);
       state.shipOrders.unshift({
         id: 'sh_' + Date.now(),
-        customer, note, item: s ? s.name : 'Đồ nướng', qty, total: (s ? s.price : 0) * qty,
-        status: 'wait', date: todayKey()
+        customerId: cust ? cust.id : null,
+        customer: cust ? cust.name : customer,
+        note,
+        item: s ? s.name : 'Đồ nướng',
+        qty,
+        total: (s ? s.price : 0) * qty,
+        status: 'wait',
+        date: todayKey()
       });
       document.getElementById('shipCustomer').value = '';
       document.getElementById('shipNote').value = '';
@@ -474,6 +522,25 @@
       if (!name) return alert('Nhập tên khách');
       ensureCustomer(name);
       document.getElementById('newCustName').value = '';
+      saveAll(); render();
+    };
+    window.redeemGift = (id) => {
+      const c = state.customers.find((x) => x.id === id);
+      if (!c) return;
+      if (!confirm(`Xác nhận đã trao quà cho ${c.name} và reset số lần về 0?`)) return;
+      c.visits = 0;
+      c.giftsGiven = (Number(c.giftsGiven) || 0) + 1;
+      c.voucher10 = (Number(c.voucher10) || 0) + 1;
+      saveAll(); render();
+    };
+    window.renameCustomer = (id) => {
+      const c = state.customers.find((x) => x.id === id);
+      if (!c) return;
+      const next = (prompt('Tên khách mới:', c.name) || '').trim();
+      if (!next) return;
+      const oldName = c.name;
+      c.name = next;
+      syncCustomerNamesInOrders(oldName, next);
       saveAll(); render();
     };
     window.bumpCustomer = (id) => {
