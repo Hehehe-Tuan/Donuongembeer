@@ -130,21 +130,8 @@
   </header>
 
   <main>
-    <!-- 1. DỊCH VỤ -->
-    <section id="tab-services" style="display:grid;gap:12px;">
-      <div class="card">
-        <div class="title">Đặt nhanh & Tạo hóa đơn</div>
-        <div class="grid2">
-          <select id="quickCustomerPick"><option value="">-- Chọn khách đã lưu --</option></select>
-          <input id="quickCustomer" placeholder="Hoặc nhập tên mới (trống = lẻ)" />
-        </div>
-        <div class="grid3">
-          <select id="quickService"></select>
-          <input id="quickQty" type="number" min="1" value="1" placeholder="SL" />
-          <button class="ok" id="btnQuickBill" type="button">Lên đơn</button>
-        </div>
-      </div>
-
+    <!-- 1. MENU -->
+    <section id="tab-menu" style="display:grid;gap:12px;">
       <div class="card">
         <div class="title">Bảng dịch vụ (Thêm / Sửa món)</div>
         <select id="editSvcSelect"></select>
@@ -161,8 +148,21 @@
       </div>
     </section>
 
-    <!-- 2. GIAO HÀNG -->
-    <section id="tab-delivery" class="hidden" style="display:grid;gap:12px;">
+    <!-- 2. DỊCH VỤ -->
+    <section id="tab-services" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Đặt nhanh & Tạo hóa đơn</div>
+        <div class="grid2">
+          <select id="quickCustomerPick"><option value="">-- Chọn khách đã lưu --</option></select>
+          <input id="quickCustomer" placeholder="Hoặc nhập tên mới (trống = lẻ)" />
+        </div>
+        <div class="grid3">
+          <select id="quickService"></select>
+          <input id="quickQty" type="number" min="1" value="1" placeholder="SL" />
+          <button class="ok" id="btnQuickBill" type="button">Lên đơn</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="title">Lên đơn ship (từ tin nhắn khách)</div>
         <div class="grid2">
@@ -248,8 +248,8 @@
   <datalist id="customerNameList"></datalist>
 
   <nav>
-    <button class="active" data-tab="services" type="button">Dịch vụ</button>
-    <button data-tab="delivery" type="button">Giao hàng</button>
+    <button class="active" data-tab="menu" type="button">Menu</button>
+    <button data-tab="services" type="button">Dịch vụ</button>
     <button data-tab="customers" type="button">Khách hàng</button>
     <button data-tab="finance" type="button">Thu/chi</button>
   </nav>
@@ -306,7 +306,7 @@
     }
     rotateDayIfNeeded();
 
-    let activeTab = 'services';
+    let activeTab = 'menu';
     let unlocked = sessionStorage.getItem('em_beer_owner_ok') === '1';
     let calCursor = new Date();
     let selectedDate = todayKey();
@@ -495,7 +495,7 @@
     function render() {
       rotateDayIfNeeded();
       document.getElementById('lockScreen').classList.toggle('hidden', unlocked);
-      ['services', 'delivery', 'customers', 'finance'].forEach((t) => {
+      ['menu', 'services', 'customers', 'finance'].forEach((t) => {
         document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
         document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', activeTab === t);
       });
