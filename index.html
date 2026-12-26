@@ -20,7 +20,7 @@
     body {
       margin:0;
       color:var(--text);
-      padding-bottom:78px;
+      padding-bottom:88px;
       background:
         radial-gradient(circle at top, rgba(245, 184, 46, 0.14), transparent 42%),
         linear-gradient(180deg, rgba(20, 13, 12, 0.92), rgba(14, 9, 9, 0.98)),
@@ -28,13 +28,21 @@
     }
     header {
       position:sticky; top:0; z-index:10;
-      background:rgba(28, 13, 12, 0.94);
+      background:rgba(28, 13, 12, 0.95);
       backdrop-filter:blur(8px);
       border-bottom:1px solid var(--line);
-      padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;
+      padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;
     }
-    h1 { margin:0; font-size:17px; color:var(--gold); letter-spacing:0.2px; }
+    .brand { display:flex; align-items:center; gap:8px; min-width:0; }
+    .fish-icon { font-size:26px; line-height:1; flex-shrink:0; filter:drop-shadow(0 2px 6px rgba(245,184,46,0.35)); }
+    h1 { margin:0; font-size:22px; line-height:1.1; color:var(--gold); letter-spacing:0.2px; font-weight:800; }
     .sub { font-size:12px; color:var(--muted); }
+    .lock-btn {
+      width:40px; height:40px; flex-shrink:0; padding:0;
+      border-radius:12px; border:1px solid var(--line);
+      background:rgba(58, 25, 21, 0.92); color:var(--gold);
+      font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+    }
     .pill {
       border:1px solid var(--line); background:rgba(58, 25, 21, 0.9); color:var(--gold);
       padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; font-weight:600;
@@ -79,12 +87,24 @@
     .exp-txt { color:#f87171; font-size:10px; line-height:1.15; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .hidden { display:none !important; }
     nav {
-      position:fixed; bottom:0; left:0; right:0; background:rgba(28, 13, 12, 0.96);
-      backdrop-filter:blur(8px);
-      border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr);
+      position:fixed; bottom:0; left:0; right:0;
+      background:rgba(24, 11, 10, 0.98);
+      backdrop-filter:blur(10px);
+      border-top:1px solid rgba(245, 184, 46, 0.35);
+      display:grid; grid-template-columns:repeat(4,1fr);
+      height:64px;
     }
-    nav button { border:0; border-radius:0; background:transparent; color:var(--muted); padding:12px 4px; font-size:12px; }
-    nav button.active { color:var(--gold); font-weight:700; }
+    nav button {
+      border:0; border-radius:0; background:transparent; color:var(--muted);
+      padding:10px 4px; font-size:13px; font-weight:600; height:100%;
+      border-right:1px solid rgba(245, 184, 46, 0.22);
+      display:flex; align-items:center; justify-content:center;
+    }
+    nav button:last-child { border-right:0; }
+    nav button.active {
+      color:#1d1007; font-weight:800;
+      background:linear-gradient(180deg, rgba(245,184,46,0.95), rgba(217,148,20,0.92));
+    }
     #lockScreen {
       position:fixed; inset:0; z-index:50; background:var(--bg);
       display:flex; align-items:center; justify-content:center; padding:20px;
@@ -94,7 +114,7 @@
 <body>
   <div id="lockScreen">
     <div class="card" style="width:100%;max-width:360px;">
-      <div class="title">Đồ Nướng Em Beer • Chủ tiệm</div>
+      <div class="title">🐟 Đồ Nướng Em Beer • Chủ tiệm</div>
       <div class="sub">Nhập mã PIN chủ tiệm để mở quản lý.</div>
       <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mã PIN" />
       <button class="primary" id="btnUnlock" type="button">Mở app</button>
@@ -102,8 +122,11 @@
   </div>
 
   <header>
-    <h1>Đồ Nướng Em Beer</h1>
-    <button class="pill" id="btnLock" type="button">Khóa</button>
+    <div class="brand">
+      <span class="fish-icon" aria-hidden="true">🐟</span>
+      <h1>Đồ Nướng Em Beer</h1>
+    </div>
+    <button class="lock-btn" id="btnLock" type="button" title="Khóa app" aria-label="Khóa app">🔒</button>
   </header>
 
   <main>
@@ -136,11 +159,6 @@
         </div>
         <div id="serviceList"></div>
       </div>
-
-      <div class="card">
-        <div class="title">Hóa đơn trong ngày</div>
-        <div id="todayBillsService" class="sub">Chưa có hóa đơn hôm nay.</div>
-      </div>
     </section>
 
     <!-- 2. GIAO HÀNG -->
@@ -164,8 +182,8 @@
       </div>
 
       <div class="card">
-        <div class="title">Hóa đơn trong ngày (Giao hàng)</div>
-        <div id="todayBillsShip" class="sub">Chưa có hóa đơn ship hôm nay.</div>
+        <div class="title" id="lblTodayBills">Hóa đơn trong ngày</div>
+        <div id="todayBillsAll" class="sub">Chưa có hóa đơn hôm nay.</div>
       </div>
     </section>
 
@@ -262,6 +280,7 @@
     };
 
     const defaultState = () => ({
+      activeDay: todayKey(),
       services: [
         { id: 's1', name: 'Cá nướng', price: 120000 },
         { id: 's2', name: 'Thịt xiên', price: 5000 }
@@ -276,6 +295,16 @@
       try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(STATE_KEY) || '{}') }; }
       catch (_) { return defaultState(); }
     })();
+
+    function rotateDayIfNeeded() {
+      const td = todayKey();
+      if (state.activeDay !== td) {
+        state.activeDay = td;
+        state.shipOrders = (state.shipOrders || []).filter((o) => o.date === td || o.status !== 'done');
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      }
+    }
+    rotateDayIfNeeded();
 
     let activeTab = 'services';
     let unlocked = sessionStorage.getItem('em_beer_owner_ok') === '1';
@@ -292,6 +321,7 @@
         const rows = await res.json();
         if (rows?.[0]?.data) {
           state = { ...defaultState(), ...rows[0].data };
+          rotateDayIfNeeded();
           localStorage.setItem(STATE_KEY, JSON.stringify(state));
           render();
         }
@@ -299,6 +329,7 @@
     }
 
     async function saveAll() {
+      state.activeDay = todayKey();
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       if (!navigator.onLine) return;
       try {
@@ -341,6 +372,7 @@
     }
 
     function recordVisitAndBill(customerName, itemName, qty, unitPrice, source) {
+      rotateDayIfNeeded();
       const count = Math.max(1, Number(qty) || 1);
       const price = Math.max(0, Number(unitPrice) || 0);
       const cust = ensureCustomer(customerName);
@@ -431,6 +463,7 @@
     window.selectCalDay = (key) => { selectedDate = key; renderCalendar(); };
 
     function render() {
+      rotateDayIfNeeded();
       document.getElementById('lockScreen').classList.toggle('hidden', unlocked);
       ['services', 'delivery', 'customers', 'finance'].forEach((t) => {
         document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
@@ -459,16 +492,15 @@
 
       const td = todayKey();
       const billsToday = state.bills.filter((b) => b.date === td);
-      const renderBills = (arr, emptyText) => arr.length
-        ? arr.map((b) => {
+      document.getElementById('lblTodayBills').textContent = `Hóa đơn trong ngày (${td})`;
+      document.getElementById('todayBillsAll').innerHTML = billsToday.length
+        ? billsToday.map((b) => {
             const matched = b.customerId ? state.customers.find((c) => c.id === b.customerId) : findCustomerByName(b.customer);
             const label = matched ? matched.name : b.customer;
-            return `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${label}${b.discounted ? ' (-10%)' : ''}</span></div><strong>${fmt(b.total)}</strong></div>`;
+            const tag = b.source === 'ship' ? 'Ship' : 'Quán';
+            return `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${label} • ${tag}${b.discounted ? ' (-10%)' : ''}</span></div><strong>${fmt(b.total)}</strong></div>`;
           }).join('')
-        : emptyText;
-
-      document.getElementById('todayBillsService').innerHTML = renderBills(billsToday.filter((b) => b.source === 'service'), 'Chưa có hóa đơn dịch vụ hôm nay.');
-      document.getElementById('todayBillsShip').innerHTML = renderBills(billsToday.filter((b) => b.source === 'ship'), 'Chưa có hóa đơn giao hàng hôm nay.');
+        : 'Chưa có hóa đơn hôm nay.';
 
       document.getElementById('shipList').innerHTML = state.shipOrders.length
         ? state.shipOrders.map((o) => {
