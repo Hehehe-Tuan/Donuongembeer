@@ -1,4 +1,5 @@
-name: Build Em Beer Android App
+
+name: Build Đồ nướng em Beer APK
 
 on:
   workflow_dispatch:
@@ -11,33 +12,43 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+      - name: Find Gradle Wrapper
+        id: gradle
+        shell: bash
+        run: |
+          WRAPPER=$(find . -type f -name gradlew \
+            -not -path '*/.gradle/*' | head -n 1)
 
-      - name: Grant Gradle permission
-        run: chmod +x gradlew
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: Khong tim thay file gradlew."
+            echo "Can bo sung Gradle Wrapper cho du an."
+            exit 1
+          fi
 
-      - name: Build APK
-        run: ./gradlew assembleDebug --stacktrace
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          chmod +x "$WRAPPER"
+
+      - name: Build Android APK
+        working-directory: ${{ steps.gradle.outputs.dir }}
+        run: |
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Do-Nuong-Em-Beer-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Do-nuong-em-Beer-APK
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
-          retention-days: 7
