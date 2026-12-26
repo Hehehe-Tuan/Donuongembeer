@@ -1,0 +1,201 @@
+name: Build Do Nuong Hoang Nhat APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cai Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Cai Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Tao ung dung Android
+        run: |
+          mkdir -p app/src/main/java/com/hoangnhat/donuong
+          mkdir -p app/src/main/assets
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "DoNuongHoangNhat"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.hoangnhat.donuong'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.hoangnhat.donuong'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="Do Nuong Hoang Nhat"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/hoangnhat/donuong/MainActivity.java <<'EOF'
+          package com.hoangnhat.donuong;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  WebView web = new WebView(this);
+                  WebSettings settings = web.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  web.loadUrl("file:///android_asset/index.html");
+                  setContentView(web);
+              }
+          }
+          EOF
+
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="vi">
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Đồ Nướng Hoàng Nhật</title>
+          <style>
+          body{font-family:Arial;background:#f4f4f4;margin:0;color:#222}
+          header{background:#a51d20;color:white;padding:22px;text-align:center}
+          main{padding:16px}
+          .card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+          input,button{box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border-radius:8px;border:1px solid #ccc;font-size:16px}
+          button{background:#a51d20;color:white;border:0;font-weight:bold}
+          .money{font-size:25px;color:#a51d20;font-weight:bold}
+          </style>
+          </head>
+          <body>
+          <header>
+          <h2>ĐỒ NƯỚNG HOÀNG NHẬT</h2>
+          <p>Quản lý bán hàng</p>
+          </header>
+          <main>
+          <div class="card">
+          <h3>Doanh thu hôm nay</h3>
+          <div class="money" id="revenue">0 đ</div>
+          <p id="count">0 đơn hàng</p>
+          </div>
+          <div class="card">
+          <h3>Tạo đơn bán hàng</h3>
+          <input id="product" placeholder="Tên món ăn">
+          <input id="price" type="number" placeholder="Giá bán (VNĐ)">
+          <input id="quantity" type="number" placeholder="Số lượng" value="1">
+          <button onclick="addOrder()">LƯU ĐƠN HÀNG</button>
+          </div>
+          <div class="card">
+          <h3>Lịch sử đơn hàng</h3>
+          <div id="orders">Chưa có đơn hàng</div>
+          </div>
+          <div class="card">
+          <h3>Đồ Nướng Hoàng Nhật</h3>
+          <p>Phiên bản thử nghiệm 1.0</p>
+          <p>Dữ liệu hiện được lưu trên điện thoại này.</p>
+          </div>
+          </main>
+          <script>
+          let orders=JSON.parse(localStorage.getItem('orders')||'[]');
+          function money(n){return Number(n).toLocaleString('vi-VN')+' đ'}
+          function render(){
+            document.getElementById('revenue').innerText=money(orders.reduce((s,o)=>s+o.total,0));
+            document.getElementById('count').innerText=orders.length+' đơn hàng';
+            document.getElementById('orders').innerHTML=orders.length?orders.slice().reverse().map(o=>'<p>'+o.name+' × '+o.qty+' — <b>'+money(o.total)+'</b></p>').join(''):'Chưa có đơn hàng';
+          }
+          function addOrder(){
+            let name=document.getElementById('product').value.trim();
+            let price=Number(document.getElementById('price').value);
+            let qty=Number(document.getElementById('quantity').value);
+            if(!name||price<=0||qty<=0){alert('Vui lòng nhập món, giá bán và số lượng hợp lệ');return}
+            orders.push({name:name,qty:qty,total:price*qty});
+            localStorage.setItem('orders',JSON.stringify(orders));
+            document.getElementById('product').value='';
+            document.getElementById('price').value='';
+            document.getElementById('quantity').value=1;
+            render();
+            alert('Đã lưu đơn hàng');
+          }
+          render();
+          </script>
+          </body>
+          </html>
+          EOF
+
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Luu file APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Do-Nuong-Hoang-Nhat-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
