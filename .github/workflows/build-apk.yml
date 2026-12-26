@@ -17,10 +17,20 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v5
 
+      - name: Verify project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la
+          test -f package.json
+          test -f capacitor.config.json
+          test -f www/index.html
+
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: npm
 
       - name: Setup Java 17
         uses: actions/setup-java@v5
@@ -28,9 +38,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install dependencies & add Android platform
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add and sync Android platform
         run: |
-          npm install
+          set -euo pipefail
           npx cap add android
           npx cap sync android
 
