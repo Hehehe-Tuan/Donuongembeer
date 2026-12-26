@@ -283,8 +283,77 @@
 
       renderPosMenu();
     }
+    const CLOUD_CFG = {
+  url: 'https://ywewbzdpjerqmwwephhs.supabase.co',
+  anonKey: 'sb_publishable_KMm7RYUYugtq4qCwmTT06g_t5KpcY',
+  appId: 'donuongembeer-main'
+};
 
-    render();
+function hasCloudConfig() {
+  return CLOUD_CFG.url.startsWith('https://') && Boolean(CLOUD_CFG.anonKey);
+}
+
+async function pullCloudState() {
+  if (!hasCloudConfig() || !navigator.onLine) return null;
+  const endpoint = `${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`;
+  const res = await fetch(endpoint, {
+    headers: {
+      apikey: CLOUD_CFG.anonKey,
+      Authorization: `Bearer ${CLOUD_CFG.anonKey}`
+    }
+  });
+  if (!res.ok) throw new Error('Pull failed: ' + res.status);
+  const rows = await res.json();
+  return rows?.[0]?.data || null;
+}
+
+async function pushCloudState(nextState) {
+  if (!hasCloudConfig() || !navigator.onLine) return false;
+  const payload = {
+    app_id: CLOUD_CFG.appId,
+    data: {
+      menu: nextState.menu,
+      orders: nextState.orders,
+      customers: nextState.customers
+    },
+    updated_at: new Date().toISOString()
+  };
+  const endpoint = `${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      apikey: CLOUD_CFG.anonKey,
+      Authorization: `Bearer ${CLOUD_CFG.anonKey}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('Push failed: ' + res.status);
+  return true;
+}
+
+if (typeof saveState === 'function') {
+  const __localSaveState = saveState;
+  saveState = function () {
+    __localSaveState();
+    pushCloudState(state).catch(() => {});
+  };
+}
+
+pullCloudState().then((cloudData) => {
+  if (!cloudData) return;
+  if (Array.isArray(cloudData.menu)) state.menu = cloudData.menu;
+  if (Array.isArray(cloudData.orders)) state.orders = cloudData.orders;
+  if (cloudData.customers && typeof cloudData.customers === 'object') {
+    state.customers = cloudData.customers;
+  }
+  if (typeof localStorage !== 'undefined' && typeof KEY !== 'undefined') {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
+  render();
+}).catch(() => {});
+
   </script>
 </body>
 </html>
