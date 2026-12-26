@@ -332,7 +332,7 @@ async function pushCloudState(nextState) {
   if (!res.ok) throw new Error('Push failed: ' + res.status);
   return true;
 }
-
+    
 if (typeof saveState === 'function') {
   const __localSaveState = saveState;
   saveState = function () {
