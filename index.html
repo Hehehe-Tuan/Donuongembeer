@@ -44,6 +44,18 @@
     .wait { background:#3b2b12; color:var(--gold); }
     .done { background:#12331d; color:#86efac; }
     .voucher { background:#2a1f0e; border:1px solid var(--gold); color:#fde68a; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .cal-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+    .cal-dow { text-align:center; font-size:11px; color:var(--muted); padding:2px 0; }
+    .cal-day {
+      min-height:54px; border:1px solid #2b2830; border-radius:9px; background:#141317;
+      padding:4px; display:flex; flex-direction:column; justify-content:space-between; font-size:11px;
+    }
+    .cal-day.empty { border-color:transparent; background:transparent; }
+    .cal-day.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .cal-num { font-weight:700; }
+    .inc-txt { color:#4ade80; font-size:10px; line-height:1.15; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .exp-txt { color:#f87171; font-size:10px; line-height:1.15; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .hidden { display:none !important; }
     nav {
       position:fixed; bottom:0; left:0; right:0; background:#17161a;
@@ -84,7 +96,7 @@
       <div class="card">
         <div class="title">Đặt nhanh & Tạo hóa đơn</div>
         <div class="grid2">
-          <select id="quickCustomer"></select>
+          <input id="quickCustomer" list="customerNameList" placeholder="Tên khách (trống = khách lẻ)" />
           <select id="quickService"></select>
         </div>
         <div class="grid2">
@@ -167,9 +179,22 @@
         </div>
       </div>
 
+      <div class="card">
+        <div class="cal-head">
+          <button class="pill" id="btnPrevMonth" type="button">◀</button>
+          <strong id="calMonthLabel" style="font-size:14px;">Tháng</strong>
+          <button class="pill" id="btnNextMonth" type="button">▶</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-dow">T2</div><div class="cal-dow">T3</div><div class="cal-dow">T4</div>
+          <div class="cal-dow">T5</div><div class="cal-dow">T6</div><div class="cal-dow">T7</div><div class="cal-dow">CN</div>
+        </div>
+        <div class="cal-grid" id="calDays"></div>
+      </div>
+
       <div class="grid2">
         <div class="card">
-          <div class="sub">Tổng hợp hôm nay</div>
+          <div class="sub" id="lblSelectedDay">Ngày được chọn</div>
           <div id="sumDay" style="font-size:13px;line-height:1.6;"></div>
         </div>
         <div class="card">
@@ -179,8 +204,8 @@
       </div>
 
       <div class="card">
-        <div class="title">Danh sách khoản chi</div>
-        <div id="expenseList" class="sub">Chưa có khoản chi.</div>
+        <div class="title" id="lblDayDetail">Chi tiết ngày</div>
+        <div id="dayDetailList" class="sub">Chưa có giao dịch.</div>
       </div>
     </section>
   </main>
@@ -204,9 +229,21 @@
     const OWNER_PIN = '2502';
     const GOAL_VISITS = 50;
 
-    const todayKey = (d = new Date()) => d.toISOString().slice(0, 10);
-    const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
+    const todayKey = (d = new Date()) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
     const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+    const fmtShort = (n) => {
+      const v = Number(n) || 0;
+      if (v <= 0) return '';
+      if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.0', '') + 'tr';
+      if (v >= 1000) return Math.round(v / 1000) + 'k';
+      return v + 'đ';
+    };
 
     const defaultState = () => ({
       services: [
@@ -226,6 +263,8 @@
 
     let activeTab = 'services';
     let unlocked = sessionStorage.getItem('em_beer_owner_ok') === '1';
+    let calCursor = new Date();
+    let selectedDate = todayKey();
 
     function setSyncStatus(text, ok) {
       const el = document.getElementById('syncStatus');
@@ -294,12 +333,8 @@
       const oldKey = (oldName || '').trim().toLowerCase();
       const cleanNew = (newName || '').trim();
       if (!oldKey || !cleanNew) return;
-      state.bills.forEach((b) => {
-        if ((b.customer || '').trim().toLowerCase() === oldKey) b.customer = cleanNew;
-      });
-      state.shipOrders.forEach((o) => {
-        if ((o.customer || '').trim().toLowerCase() === oldKey) o.customer = cleanNew;
-      });
+      state.bills.forEach((b) => { if ((b.customer || '').trim().toLowerCase() === oldKey) b.customer = cleanNew; });
+      state.shipOrders.forEach((o) => { if ((o.customer || '').trim().toLowerCase() === oldKey) o.customer = cleanNew; });
     }
 
     function recordVisitAndBill(customerName, itemName, qty, unitPrice, source) {
@@ -319,10 +354,11 @@
         }
       }
 
+      const dKey = todayKey();
       state.bills.unshift({
         id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        date: todayKey(),
-        month: monthKey(),
+        date: dKey,
+        month: dKey.slice(0, 7),
         customerId: cust ? cust.id : null,
         customer: cust ? cust.name : 'Khách lẻ',
         item: itemName,
@@ -339,6 +375,58 @@
       return diff <= 0 ? 'Hôm nay' : diff + ' ngày';
     }
 
+    function renderCalendar() {
+      const y = calCursor.getFullYear();
+      const m = calCursor.getMonth();
+      const mKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+      document.getElementById('calMonthLabel').textContent = `Tháng ${m + 1}/${y}`;
+
+      const incByDay = {};
+      const expByDay = {};
+      state.bills.forEach((b) => { if (b.date) incByDay[b.date] = (incByDay[b.date] || 0) + (Number(b.total) || 0); });
+      state.expenses.forEach((e) => { if (e.date) expByDay[e.date] = (expByDay[e.date] || 0) + (Number(e.amount) || 0); });
+
+      const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const cells = [];
+
+      for (let i = 0; i < firstDow; i++) cells.push('<div class="cal-day empty"></div>');
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${mKey}-${String(day).padStart(2, '0')}`;
+        const inc = incByDay[key] || 0;
+        const exp = expByDay[key] || 0;
+        const sel = key === selectedDate ? 'selected' : '';
+        cells.push(`
+          <div class="cal-day ${sel}" onclick="selectCalDay('${key}')">
+            <span class="cal-num">${day}</span>
+            ${inc > 0 ? `<span class="inc-txt">+${fmtShort(inc)}</span>` : ''}
+            ${exp > 0 ? `<span class="exp-txt">-${fmtShort(exp)}</span>` : ''}
+          </div>
+        `);
+      }
+      document.getElementById('calDays').innerHTML = cells.join('');
+
+      const dayBills = state.bills.filter((b) => b.date === selectedDate);
+      const dayExps = state.expenses.filter((e) => e.date === selectedDate);
+      const revDay = dayBills.reduce((s, b) => s + (Number(b.total) || 0), 0);
+      const expDay = dayExps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const revMonth = state.bills.filter((b) => b.month === mKey).reduce((s, b) => s + (Number(b.total) || 0), 0);
+      const expMonth = state.expenses.filter((e) => e.month === mKey).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      document.getElementById('lblSelectedDay').textContent = `Ngày ${selectedDate}`;
+      document.getElementById('sumDay').innerHTML = `Thu: <b style="color:#4ade80;">${fmt(revDay)}</b><br>Chi: <b style="color:#f87171;">${fmt(expDay)}</b><br>Còn: <b>${fmt(revDay - expDay)}</b>`;
+      document.getElementById('sumMonth').innerHTML = `Thu: <b style="color:#4ade80;">${fmt(revMonth)}</b><br>Chi: <b style="color:#f87171;">${fmt(expMonth)}</b><br>Còn: <b>${fmt(revMonth - expMonth)}</b>`;
+
+      document.getElementById('lblDayDetail').textContent = `Chi tiết ngày ${selectedDate}`;
+      const detailRows = [
+        ...dayBills.map((b) => `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${b.customer}</span></div><strong style="color:#4ade80;">+${fmt(b.total)}</strong></div>`),
+        ...dayExps.map((e) => `<div class="row"><div><strong>${e.title}</strong> <span class="sub">• Khoản chi</span></div><strong style="color:#f87171;">-${fmt(e.amount)}</strong></div>`)
+      ];
+      document.getElementById('dayDetailList').innerHTML = detailRows.length ? detailRows.join('') : 'Chưa có thu/chi ngày này.';
+    }
+
+    window.selectCalDay = (key) => { selectedDate = key; renderCalendar(); };
+
     function render() {
       document.getElementById('lockScreen').classList.toggle('hidden', unlocked);
       ['services', 'delivery', 'customers', 'finance'].forEach((t) => {
@@ -353,20 +441,16 @@
       const editSel = document.getElementById('editSvcSelect');
       editSel.innerHTML = `<option value="">-- Tạo món mới --</option>` + state.services.map((s, i) => `<option value="${i}">${s.name} (${fmt(s.price)})</option>`).join('');
 
-      const custOpts = `<option value="">Khách lẻ (không tích lần)</option>` + state.customers.map((c) => `<option value="${c.name}">${c.name} (${c.visits}/${GOAL_VISITS})</option>`).join('');
-      document.getElementById('quickCustomer').innerHTML = custOpts;
       document.getElementById('customerNameList').innerHTML = state.customers.map((c) => `<option value="${c.name}"></option>`).join('');
+      const qc = document.getElementById('quickCustomer');
+      if (qc && document.activeElement !== qc) qc.placeholder = 'Tên khách (trống = khách lẻ)';
 
       document.getElementById('serviceList').innerHTML = state.services.map((s) =>
         `<div class="row"><strong>${s.name}</strong><span>${fmt(s.price)}</span></div>`
       ).join('');
 
       const td = todayKey();
-      const tm = monthKey();
       const billsToday = state.bills.filter((b) => b.date === td);
-      const billsServiceToday = billsToday.filter((b) => b.source === 'service');
-      const billsShipToday = billsToday.filter((b) => b.source === 'ship');
-
       const renderBills = (arr, emptyText) => arr.length
         ? arr.map((b) => {
             const matched = b.customerId ? state.customers.find((c) => c.id === b.customerId) : findCustomerByName(b.customer);
@@ -375,8 +459,8 @@
           }).join('')
         : emptyText;
 
-      document.getElementById('todayBillsService').innerHTML = renderBills(billsServiceToday, 'Chưa có hóa đơn dịch vụ hôm nay.');
-      document.getElementById('todayBillsShip').innerHTML = renderBills(billsShipToday, 'Chưa có hóa đơn giao hàng hôm nay.');
+      document.getElementById('todayBillsService').innerHTML = renderBills(billsToday.filter((b) => b.source === 'service'), 'Chưa có hóa đơn dịch vụ hôm nay.');
+      document.getElementById('todayBillsShip').innerHTML = renderBills(billsToday.filter((b) => b.source === 'ship'), 'Chưa có hóa đơn giao hàng hôm nay.');
 
       document.getElementById('shipList').innerHTML = state.shipOrders.length
         ? state.shipOrders.map((o) => {
@@ -417,30 +501,20 @@
           }).join('')
         : 'Chưa có khách hàng.';
 
-      const revDay = billsToday.reduce((s, b) => s + (Number(b.total) || 0), 0);
-      const expDay = state.expenses.filter((e) => e.date === td).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const revMonth = state.bills.filter((b) => b.month === tm).reduce((s, b) => s + (Number(b.total) || 0), 0);
-      const expMonth = state.expenses.filter((e) => e.month === tm).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-
-      document.getElementById('sumDay').innerHTML = `Thu: <b>${fmt(revDay)}</b><br>Chi: <b>${fmt(expDay)}</b><br>Còn: <b>${fmt(revDay - expDay)}</b>`;
-      document.getElementById('sumMonth').innerHTML = `Thu: <b>${fmt(revMonth)}</b><br>Chi: <b>${fmt(expMonth)}</b><br>Còn: <b>${fmt(revMonth - expMonth)}</b>`;
-
-      document.getElementById('expenseList').innerHTML = state.expenses.length
-        ? state.expenses.map((e) => `<div class="row"><div><strong>${e.title}</strong><div class="sub">${e.date}</div></div><strong>-${fmt(e.amount)}</strong></div>`).join('')
-        : 'Chưa có khoản chi.';
+      renderCalendar();
     }
 
     document.getElementById('btnUnlock').onclick = () => {
       const inp = document.getElementById('pinInput');
       if (inp.value.trim() !== OWNER_PIN) return alert('Sai PIN chủ tiệm');
-      inp.value = '';
-      unlocked = true;
-      sessionStorage.setItem('em_beer_owner_ok', '1');
-      render();
+      inp.value = ''; unlocked = true; sessionStorage.setItem('em_beer_owner_ok', '1'); render();
     };
     document.getElementById('btnLock').onclick = () => { unlocked = false; sessionStorage.removeItem('em_beer_owner_ok'); render(); };
     document.getElementById('btnSync').onclick = pullCloud;
     document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { activeTab = b.dataset.tab; render(); }; });
+
+    document.getElementById('btnPrevMonth').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1); renderCalendar(); };
+    document.getElementById('btnNextMonth').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1); renderCalendar(); };
 
     document.getElementById('editSvcSelect').onchange = (e) => {
       const s = state.services[Number(e.target.value)];
@@ -457,19 +531,14 @@
       const price = Number(document.getElementById('svcPrice').value) || 0;
       if (!name) return alert('Nhập tên đồ ăn');
       const idx = document.getElementById('editSvcSelect').value;
-      if (idx !== '' && state.services[Number(idx)]) {
-        state.services[Number(idx)].name = name;
-        state.services[Number(idx)].price = price;
-      } else {
-        state.services.push({ id: 's_' + Date.now(), name, price });
-      }
+      if (idx !== '' && state.services[Number(idx)]) { state.services[Number(idx)].name = name; state.services[Number(idx)].price = price; }
+      else state.services.push({ id: 's_' + Date.now(), name, price });
       saveAll(); render();
     };
     document.getElementById('btnDelSvc').onclick = () => {
       const idx = document.getElementById('editSvcSelect').value;
       if (idx === '') return;
-      state.services.splice(Number(idx), 1);
-      saveAll(); render();
+      state.services.splice(Number(idx), 1); saveAll(); render();
     };
 
     document.getElementById('btnQuickBill').onclick = () => {
@@ -478,6 +547,7 @@
       const custName = document.getElementById('quickCustomer').value;
       const qty = Math.max(1, Number(document.getElementById('quickQty').value) || 1);
       recordVisitAndBill(custName, s.name, qty, s.price, 'service');
+      document.getElementById('quickCustomer').value = '';
       saveAll(); render();
       alert('Đã lên hóa đơn và tự tích lần');
     };
@@ -490,15 +560,8 @@
       const note = document.getElementById('shipNote').value.trim();
       const cust = ensureCustomer(customer);
       state.shipOrders.unshift({
-        id: 'sh_' + Date.now(),
-        customerId: cust ? cust.id : null,
-        customer: cust ? cust.name : customer,
-        note,
-        item: s ? s.name : 'Đồ nướng',
-        qty,
-        total: (s ? s.price : 0) * qty,
-        status: 'wait',
-        date: todayKey()
+        id: 'sh_' + Date.now(), customerId: cust ? cust.id : null, customer: cust ? cust.name : customer,
+        note, item: s ? s.name : 'Đồ nướng', qty, total: (s ? s.price : 0) * qty, status: 'wait', date: todayKey()
       });
       document.getElementById('shipCustomer').value = '';
       document.getElementById('shipNote').value = '';
@@ -512,25 +575,17 @@
       recordVisitAndBill(o.customer, o.item, o.qty, o.total / Math.max(1, o.qty), 'ship');
       saveAll(); render();
     };
-    window.delShip = (id) => {
-      state.shipOrders = state.shipOrders.filter((x) => x.id !== id);
-      saveAll(); render();
-    };
+    window.delShip = (id) => { state.shipOrders = state.shipOrders.filter((x) => x.id !== id); saveAll(); render(); };
 
     document.getElementById('btnAddCust').onclick = () => {
       const name = document.getElementById('newCustName').value.trim();
       if (!name) return alert('Nhập tên khách');
-      ensureCustomer(name);
-      document.getElementById('newCustName').value = '';
-      saveAll(); render();
+      ensureCustomer(name); document.getElementById('newCustName').value = ''; saveAll(); render();
     };
     window.redeemGift = (id) => {
       const c = state.customers.find((x) => x.id === id);
-      if (!c) return;
-      if (!confirm(`Xác nhận đã trao quà cho ${c.name} và reset số lần về 0?`)) return;
-      c.visits = 0;
-      c.giftsGiven = (Number(c.giftsGiven) || 0) + 1;
-      c.voucher10 = (Number(c.voucher10) || 0) + 1;
+      if (!c || !confirm(`Xác nhận đã trao quà cho ${c.name} và reset số lần về 0?`)) return;
+      c.visits = 0; c.giftsGiven = (Number(c.giftsGiven) || 0) + 1; c.voucher10 = (Number(c.voucher10) || 0) + 1;
       saveAll(); render();
     };
     window.renameCustomer = (id) => {
@@ -538,10 +593,7 @@
       if (!c) return;
       const next = (prompt('Tên khách mới:', c.name) || '').trim();
       if (!next) return;
-      const oldName = c.name;
-      c.name = next;
-      syncCustomerNamesInOrders(oldName, next);
-      saveAll(); render();
+      const oldName = c.name; c.name = next; syncCustomerNamesInOrders(oldName, next); saveAll(); render();
     };
     window.bumpCustomer = (id) => {
       const c = state.customers.find((x) => x.id === id);
@@ -549,18 +601,15 @@
       recordVisitAndBill(c.name, state.services[0]?.name || 'Đồ nướng', 1, state.services[0]?.price || 0, 'service');
       saveAll(); render();
     };
-    window.delCustomer = (id) => {
-      state.customers = state.customers.filter((x) => x.id !== id);
-      saveAll(); render();
-    };
+    window.delCustomer = (id) => { state.customers = state.customers.filter((x) => x.id !== id); saveAll(); render(); };
 
     document.getElementById('btnAddExp').onclick = () => {
       const title = document.getElementById('expTitle').value.trim();
       const amount = Number(document.getElementById('expAmount').value) || 0;
       if (!title || amount <= 0) return alert('Nhập nội dung và số tiền chi');
-      state.expenses.unshift({ id: 'e_' + Date.now(), title, amount, date: todayKey(), month: monthKey() });
-      document.getElementById('expTitle').value = '';
-      document.getElementById('expAmount').value = '';
+      const dKey = selectedDate || todayKey();
+      state.expenses.unshift({ id: 'e_' + Date.now(), title, amount, date: dKey, month: dKey.slice(0, 7) });
+      document.getElementById('expTitle').value = ''; document.getElementById('expAmount').value = '';
       saveAll(); render();
     };
 
