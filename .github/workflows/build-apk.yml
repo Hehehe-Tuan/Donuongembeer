@@ -24,7 +24,11 @@ jobs:
           ls -la
           test -f package.json
           test -f capacitor.config.json
-          test -f www/index.html
+          mkdir -p www
+          if [ ! -f www/index.html ]; then
+            test -f index.html
+            cp index.html www/index.html
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
