@@ -6,63 +6,85 @@
   <title>Đồ Nướng Em Beer • Quản Lý Chủ Tiệm</title>
   <style>
     :root {
-      --bg:#121214; --card:#1c1b1f; --line:#2e2b33; --accent:#ff6a00;
-      --text:#f5f5f7; --muted:#a1a1aa; --ok:#22c55e; --gold:#fbbf24; --danger:#ef4444;
+      --bg:#140d0c;
+      --card:rgba(42, 20, 18, 0.88);
+      --line:rgba(245, 184, 46, 0.24);
+      --accent:#d93829;
+      --gold:#f5b82e;
+      --text:#fbf5f2;
+      --muted:#d6c2bc;
+      --ok:#22c55e;
+      --danger:#ef4444;
     }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:78px; }
+    body {
+      margin:0;
+      color:var(--text);
+      padding-bottom:78px;
+      background:
+        radial-gradient(circle at top, rgba(245, 184, 46, 0.14), transparent 42%),
+        linear-gradient(180deg, rgba(20, 13, 12, 0.92), rgba(14, 9, 9, 0.98)),
+        var(--bg);
+    }
     header {
-      position:sticky; top:0; z-index:10; background:#17161a; border-bottom:1px solid var(--line);
+      position:sticky; top:0; z-index:10;
+      background:rgba(28, 13, 12, 0.94);
+      backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--line);
       padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;
     }
-    h1 { margin:0; font-size:17px; color:var(--accent); }
+    h1 { margin:0; font-size:17px; color:var(--gold); letter-spacing:0.2px; }
     .sub { font-size:12px; color:var(--muted); }
     .pill {
-      border:1px solid var(--line); background:var(--card); color:var(--text);
-      padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer;
+      border:1px solid var(--line); background:rgba(58, 25, 21, 0.9); color:var(--gold);
+      padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; font-weight:600;
     }
     main { padding:12px 14px; display:grid; gap:12px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; display:grid; gap:8px; }
-    .title { font-weight:700; color:var(--accent); font-size:14px; }
+    .card {
+      background:var(--card); border:1px solid var(--line); border-radius:14px;
+      padding:12px; display:grid; gap:8px; box-shadow:0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .title { font-weight:700; color:var(--gold); font-size:14px; }
     .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .grid3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; }
     input, select, button {
-      border-radius:10px; border:1px solid var(--line); background:#111114;
+      border-radius:10px; border:1px solid rgba(245, 184, 46, 0.22); background:#180e0d;
       color:var(--text); padding:9px 10px; font-size:14px; width:100%;
     }
     button { cursor:pointer; }
-    button.primary { background:var(--accent); border-color:var(--accent); font-weight:700; }
+    button.primary { background:linear-gradient(135deg, #e03e2d, #b82318); border-color:#f5b82e55; color:#fff8eb; font-weight:700; }
     button.ok { background:var(--ok); border-color:var(--ok); color:#07130a; font-weight:700; }
-    button.gold { background:var(--gold); border-color:var(--gold); color:#1a1204; font-weight:700; }
-    button.danger { background:transparent; border-color:#5c2424; color:#fca5a5; }
+    button.gold { background:linear-gradient(135deg, #ffd15c, #d99414); border-color:#ffe59e; color:#1e1204; font-weight:800; }
+    button.danger { background:rgba(127, 29, 29, 0.35); border-color:#7f1d1d; color:#fecaca; }
     .row {
       display:flex; justify-content:space-between; align-items:center; gap:8px;
-      padding:8px 0; border-bottom:1px solid #26242b; flex-wrap:wrap;
+      padding:8px 0; border-bottom:1px solid rgba(245, 184, 46, 0.12); flex-wrap:wrap;
     }
     .row:last-child { border-bottom:0; }
     .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-    .wait { background:#3b2b12; color:var(--gold); }
+    .wait { background:#452c09; color:#fde68a; }
     .done { background:#12331d; color:#86efac; }
-    .voucher { background:#2a1f0e; border:1px solid var(--gold); color:#fde68a; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .voucher { background:#3a2307; border:1px solid var(--gold); color:#fde68a; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
     .cal-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
     .cal-dow { text-align:center; font-size:11px; color:var(--muted); padding:2px 0; }
     .cal-day {
-      min-height:54px; border:1px solid #2b2830; border-radius:9px; background:#141317;
+      min-height:54px; border:1px solid rgba(245, 184, 46, 0.16); border-radius:9px; background:#190f0e;
       padding:4px; display:flex; flex-direction:column; justify-content:space-between; font-size:11px;
     }
     .cal-day.empty { border-color:transparent; background:transparent; }
-    .cal-day.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-    .cal-num { font-weight:700; }
+    .cal-day.selected { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); background:#311714; }
+    .cal-num { font-weight:700; color:#fff2d6; }
     .inc-txt { color:#4ade80; font-size:10px; line-height:1.15; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .exp-txt { color:#f87171; font-size:10px; line-height:1.15; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .hidden { display:none !important; }
     nav {
-      position:fixed; bottom:0; left:0; right:0; background:#17161a;
+      position:fixed; bottom:0; left:0; right:0; background:rgba(28, 13, 12, 0.96);
+      backdrop-filter:blur(8px);
       border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr);
     }
     nav button { border:0; border-radius:0; background:transparent; color:var(--muted); padding:12px 4px; font-size:12px; }
-    nav button.active { color:var(--accent); font-weight:700; }
+    nav button.active { color:var(--gold); font-weight:700; }
     #lockScreen {
       position:fixed; inset:0; z-index:50; background:var(--bg);
       display:flex; align-items:center; justify-content:center; padding:20px;
@@ -80,14 +102,8 @@
   </div>
 
   <header>
-    <div>
-      <h1>Đồ Nướng Em Beer</h1>
-      <div class="sub" id="syncStatus">Đang đồng bộ...</div>
-    </div>
-    <div style="display:flex;gap:6px;">
-      <button class="pill" id="btnSync" type="button">Đồng bộ</button>
-      <button class="pill" id="btnLock" type="button">Khóa</button>
-    </div>
+    <h1>Đồ Nướng Em Beer</h1>
+    <button class="pill" id="btnLock" type="button">Khóa</button>
   </header>
 
   <main>
@@ -96,12 +112,13 @@
       <div class="card">
         <div class="title">Đặt nhanh & Tạo hóa đơn</div>
         <div class="grid2">
-          <input id="quickCustomer" list="customerNameList" placeholder="Tên khách (trống = khách lẻ)" />
-          <select id="quickService"></select>
+          <select id="quickCustomerPick"><option value="">-- Chọn khách đã lưu --</option></select>
+          <input id="quickCustomer" placeholder="Hoặc nhập tên mới (trống = lẻ)" />
         </div>
-        <div class="grid2">
-          <input id="quickQty" type="number" min="1" value="1" placeholder="Số lượng" />
-          <button class="ok" id="btnQuickBill" type="button">Lên hóa đơn + Tích lần</button>
+        <div class="grid3">
+          <select id="quickService"></select>
+          <input id="quickQty" type="number" min="1" value="1" placeholder="SL" />
+          <button class="ok" id="btnQuickBill" type="button">Lên đơn</button>
         </div>
       </div>
 
@@ -182,7 +199,7 @@
       <div class="card">
         <div class="cal-head">
           <button class="pill" id="btnPrevMonth" type="button">◀</button>
-          <strong id="calMonthLabel" style="font-size:14px;">Tháng</strong>
+          <strong id="calMonthLabel" style="font-size:14px;color:var(--gold);">Tháng</strong>
           <button class="pill" id="btnNextMonth" type="button">▶</button>
         </div>
         <div class="cal-grid">
@@ -235,7 +252,6 @@
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
     };
-    const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
     const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
     const fmtShort = (n) => {
       const v = Number(n) || 0;
@@ -266,36 +282,27 @@
     let calCursor = new Date();
     let selectedDate = todayKey();
 
-    function setSyncStatus(text, ok) {
-      const el = document.getElementById('syncStatus');
-      el.textContent = text;
-      el.style.color = ok ? '#ff9d52' : '#a1a1aa';
-    }
-
     async function pullCloud() {
-      if (!navigator.onLine) return setSyncStatus('Offline • Lưu máy', false);
+      if (!navigator.onLine) return;
       try {
         const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`, {
           headers: { apikey: CLOUD_CFG.anonKey, Authorization: `Bearer ${CLOUD_CFG.anonKey}` }
         });
-        if (!res.ok) throw new Error(res.status);
+        if (!res.ok) return;
         const rows = await res.json();
         if (rows?.[0]?.data) {
           state = { ...defaultState(), ...rows[0].data };
           localStorage.setItem(STATE_KEY, JSON.stringify(state));
+          render();
         }
-        setSyncStatus('Online • Đã đồng bộ', true);
-        render();
-      } catch (_) {
-        setSyncStatus('Offline • Chờ mạng', false);
-      }
+      } catch (_) {}
     }
 
     async function saveAll() {
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      if (!navigator.onLine) return setSyncStatus('Offline • Lưu máy', false);
+      if (!navigator.onLine) return;
       try {
-        const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
+        await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
           method: 'POST',
           headers: {
             apikey: CLOUD_CFG.anonKey,
@@ -305,11 +312,7 @@
           },
           body: JSON.stringify({ app_id: CLOUD_CFG.appId, data: state, updated_at: new Date().toISOString() })
         });
-        if (!res.ok) throw new Error(res.status);
-        setSyncStatus('Online • Đã đồng bộ', true);
-      } catch (_) {
-        setSyncStatus('Offline • Lỗi đẩy', false);
-      }
+      } catch (_) {}
     }
 
     function findCustomerByName(name) {
@@ -441,9 +444,14 @@
       const editSel = document.getElementById('editSvcSelect');
       editSel.innerHTML = `<option value="">-- Tạo món mới --</option>` + state.services.map((s, i) => `<option value="${i}">${s.name} (${fmt(s.price)})</option>`).join('');
 
+      const pick = document.getElementById('quickCustomerPick');
+      if (pick) {
+        const prev = pick.value;
+        pick.innerHTML = `<option value="">-- Chọn khách đã lưu --</option>` +
+          state.customers.map((c) => `<option value="${c.name}">${c.name} (${c.visits}/${GOAL_VISITS})</option>`).join('');
+        pick.value = state.customers.some((c) => c.name === prev) ? prev : '';
+      }
       document.getElementById('customerNameList').innerHTML = state.customers.map((c) => `<option value="${c.name}"></option>`).join('');
-      const qc = document.getElementById('quickCustomer');
-      if (qc && document.activeElement !== qc) qc.placeholder = 'Tên khách (trống = khách lẻ)';
 
       document.getElementById('serviceList').innerHTML = state.services.map((s) =>
         `<div class="row"><strong>${s.name}</strong><span>${fmt(s.price)}</span></div>`
@@ -510,8 +518,11 @@
       inp.value = ''; unlocked = true; sessionStorage.setItem('em_beer_owner_ok', '1'); render();
     };
     document.getElementById('btnLock').onclick = () => { unlocked = false; sessionStorage.removeItem('em_beer_owner_ok'); render(); };
-    document.getElementById('btnSync').onclick = pullCloud;
     document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { activeTab = b.dataset.tab; render(); }; });
+
+    document.getElementById('quickCustomerPick').onchange = (e) => {
+      document.getElementById('quickCustomer').value = e.target.value;
+    };
 
     document.getElementById('btnPrevMonth').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1); renderCalendar(); };
     document.getElementById('btnNextMonth').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1); renderCalendar(); };
@@ -544,10 +555,11 @@
     document.getElementById('btnQuickBill').onclick = () => {
       const s = state.services[Number(document.getElementById('quickService').value) || 0];
       if (!s) return alert('Chưa có dịch vụ');
-      const custName = document.getElementById('quickCustomer').value;
+      const custName = (document.getElementById('quickCustomer').value || document.getElementById('quickCustomerPick').value || '').trim();
       const qty = Math.max(1, Number(document.getElementById('quickQty').value) || 1);
       recordVisitAndBill(custName, s.name, qty, s.price, 'service');
       document.getElementById('quickCustomer').value = '';
+      document.getElementById('quickCustomerPick').value = '';
       saveAll(); render();
       alert('Đã lên hóa đơn và tự tích lần');
     };
