@@ -24,7 +24,7 @@ jobs:
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         env:
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
