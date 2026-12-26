@@ -454,13 +454,43 @@
 
       document.getElementById('lblDayDetail').textContent = `Chi tiết ngày ${selectedDate}`;
       const detailRows = [
-        ...dayBills.map((b) => `<div class="row"><div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${b.customer}</span></div><strong style="color:#4ade80;">+${fmt(b.total)}</strong></div>`),
-        ...dayExps.map((e) => `<div class="row"><div><strong>${e.title}</strong> <span class="sub">• Khoản chi</span></div><strong style="color:#f87171;">-${fmt(e.amount)}</strong></div>`)
+        ...dayBills.map((b) => `
+          <div class="row">
+            <div><strong>${b.item}</strong> x${b.qty} <span class="sub">• ${b.customer}</span></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <strong style="color:#4ade80;">+${fmt(b.total)}</strong>
+              <button class="danger" style="width:auto;padding:4px 8px;font-size:12px;" onclick="delBill('${b.id}')">Xóa</button>
+            </div>
+          </div>
+        `),
+        ...dayExps.map((e) => `
+          <div class="row">
+            <div><strong>${e.title}</strong> <span class="sub">• Khoản chi</span></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <strong style="color:#f87171;">-${fmt(e.amount)}</strong>
+              <button class="danger" style="width:auto;padding:4px 8px;font-size:12px;" onclick="delExpense('${e.id}')">Xóa</button>
+            </div>
+          </div>
+        `)
       ];
       document.getElementById('dayDetailList').innerHTML = detailRows.length ? detailRows.join('') : 'Chưa có thu/chi ngày này.';
     }
 
     window.selectCalDay = (key) => { selectedDate = key; renderCalendar(); };
+
+    window.delExpense = (id) => {
+      if (!confirm('Xóa khoản chi này?')) return;
+      state.expenses = state.expenses.filter((e) => e.id !== id);
+      saveAll();
+      renderCalendar();
+    };
+
+    window.delBill = (id) => {
+      if (!confirm('Xóa hóa đơn này khỏi thu/chi và hóa đơn ngày?')) return;
+      state.bills = state.bills.filter((b) => b.id !== id);
+      saveAll();
+      render();
+    };
 
     function render() {
       rotateDayIfNeeded();
