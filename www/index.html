@@ -39,11 +39,11 @@
     h1 { margin:0; font-size:20px; line-height:1.1; color:var(--gold); letter-spacing:0.2px; font-weight:800; }
     .sub { font-size:12px; color:var(--muted); }
     .header-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
-    .guest-link {
-      width:auto; padding:8px 12px; border-radius:12px;
-      border:1px solid rgba(245, 184, 46, 0.45);
-      background:rgba(58, 25, 21, 0.95); color:var(--gold);
-      font-size:12px; font-weight:700; white-space:nowrap; cursor:pointer;
+    .lock-btn {
+      width:40px; height:40px; flex-shrink:0; padding:0;
+      border-radius:12px; border:1px solid var(--line);
+      background:rgba(58, 25, 21, 0.92); color:var(--gold);
+      font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer;
     }
     .pill {
       border:1px solid var(--line); background:rgba(58, 25, 21, 0.9); color:var(--gold);
@@ -66,6 +66,12 @@
     button.ok { background:var(--ok); border-color:var(--ok); color:#07130a; font-weight:700; }
     button.gold { background:linear-gradient(135deg, #ffd15c, #d99414); border-color:#ffe59e; color:#1e1204; font-weight:800; }
     button.danger { background:rgba(127, 29, 29, 0.35); border-color:#7f1d1d; color:#fecaca; }
+    button.guest-btn {
+      background:rgba(58, 25, 21, 0.96);
+      border-color:rgba(245, 184, 46, 0.45);
+      color:var(--gold);
+      font-weight:700;
+    }
     .row {
       display:flex; justify-content:space-between; align-items:center; gap:8px;
       padding:8px 0; border-bottom:1px solid rgba(245, 184, 46, 0.12); flex-wrap:wrap;
@@ -107,16 +113,74 @@
       color:#1d1007; font-weight:800;
       background:linear-gradient(180deg, rgba(245,184,46,0.95), rgba(217,148,20,0.92));
     }
+    #authGate {
+      position:fixed; inset:0; z-index:9999;
+      background:
+        radial-gradient(circle at top, rgba(245, 184, 46, 0.16), transparent 45%),
+        linear-gradient(180deg, rgba(20, 13, 12, 0.86), rgba(14, 9, 9, 0.96)),
+        url('./stall-bg.jpg') center / cover no-repeat,
+        var(--bg);
+      display:flex; align-items:center; justify-content:center; padding:20px;
+    }
+    .gate-card {
+      width:100%; max-width:380px;
+      background:rgba(42, 20, 18, 0.95);
+      border:1px solid rgba(245, 184, 46, 0.36);
+      border-radius:16px; padding:18px; display:grid; gap:12px;
+      box-shadow:0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+    .role-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .role-btn {
+      background:#180e0d; border:1px solid rgba(245, 184, 46, 0.25);
+      color:var(--muted); font-weight:700; padding:10px;
+    }
+    .role-btn.active {
+      background:linear-gradient(180deg, rgba(245,184,46,0.95), rgba(217,148,20,0.92));
+      color:#1d1007; font-weight:800; border-color:transparent;
+    }
+    .pin-input {
+      font-size:18px; text-align:center; letter-spacing:6px; padding:12px;
+    }
+    .msg-err { min-height:18px; font-size:12px; color:#fca5a5; text-align:center; }
   </style>
 </head>
 <body>
+  <!-- Cổng đăng nhập 1 lớp duy nhất: Chủ (PIN) hoặc Khách (order.html) -->
+  <div id="authGate">
+    <div class="gate-card">
+      <div style="text-align:center;">
+        <div style="font-size:22px;font-weight:800;color:var(--gold);">🐟 Đồ Nướng Em Beer</div>
+        <div class="sub" style="margin-top:4px;">Chọn khu vực đăng nhập</div>
+      </div>
+
+      <div class="role-tabs">
+        <button id="roleOwner" class="role-btn active" type="button">Đăng nhập Chủ</button>
+        <button id="roleGuest" class="role-btn" type="button">Đăng nhập Khách</button>
+      </div>
+
+      <div id="ownerLoginBox" style="display:grid;gap:10px;">
+        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Nhập PIN chủ (4 số)" />
+        <button class="primary" id="btnUnlock" type="button">Mở trang quản lý chủ</button>
+        <div id="pinMsg" class="msg-err"></div>
+      </div>
+
+      <div id="guestLoginBox" class="hidden" style="display:grid;gap:10px;">
+        <div class="sub" style="text-align:center;line-height:1.5;">
+          Vào khu vực khách để đặt món &amp; ghi thông tin. Không hiển thị hóa đơn hay sổ thu-chi của quán.
+        </div>
+        <button class="guest-btn" id="btnGoGuest" type="button">Vào trang đặt món của khách</button>
+      </div>
+    </div>
+  </div>
+
   <header>
     <div class="brand">
       <span class="fish-icon" aria-hidden="true">🐟</span>
       <h1>Đồ Nướng Em Beer</h1>
     </div>
     <div class="header-actions">
-      <button class="guest-link" type="button" onclick="window.location.href='./order.html'">Khách đặt món</button>
+      <button class="pill" type="button" onclick="window.location.href='./order.html'">Trang khách</button>
+      <button class="lock-btn" id="btnLock" type="button" title="Khóa / Đổi vai" aria-label="Khóa / Đổi vai">🔒</button>
     </div>
   </header>
 
@@ -142,7 +206,7 @@
     <!-- 2. DỊCH VỤ -->
     <section id="tab-services" class="hidden" style="display:grid;gap:12px;">
       <div class="card">
-        <div class="title">Đặt nhanh & Tạo hóa đơn</div>
+        <div class="title">Đặt nhanh &amp; Tạo hóa đơn</div>
         <div class="grid2">
           <select id="quickCustomerPick"><option value="">-- Chọn khách đã lưu --</option></select>
           <input id="quickCustomer" placeholder="Hoặc nhập tên mới (trống = lẻ)" />
@@ -189,7 +253,7 @@
       </div>
 
       <div class="card">
-        <div class="title">Danh sách khách (Đủ 50 lần do chủ trao quà & reset)</div>
+        <div class="title">Danh sách khách (Đủ 50 lần do chủ trao quà &amp; reset)</div>
         <div id="customerList" class="sub">Chưa có khách hàng.</div>
       </div>
     </section>
@@ -252,6 +316,7 @@
       appId: 'donuongembeer-main'
     };
     const STATE_KEY = 'em_beer_owner_state_v1';
+    const OWNER_PIN = '2502';
     const GOAL_VISITS = 50;
 
     const todayKey = (d = new Date()) => {
@@ -297,8 +362,32 @@
     rotateDayIfNeeded();
 
     let activeTab = 'menu';
+    let unlocked = sessionStorage.getItem('em_beer_owner_ok') === '1';
+    let authRole = 'owner';
     let calCursor = new Date();
     let selectedDate = todayKey();
+
+    function syncAuthGate() {
+      document.getElementById('authGate').classList.toggle('hidden', unlocked);
+      document.getElementById('roleOwner').classList.toggle('active', authRole === 'owner');
+      document.getElementById('roleGuest').classList.toggle('active', authRole === 'guest');
+      document.getElementById('ownerLoginBox').classList.toggle('hidden', authRole !== 'owner');
+      document.getElementById('guestLoginBox').classList.toggle('hidden', authRole !== 'guest');
+    }
+
+    function unlockOwner() {
+      const inp = document.getElementById('pinInput');
+      const msg = document.getElementById('pinMsg');
+      if (inp.value.trim() !== OWNER_PIN) {
+        msg.textContent = 'Sai mã PIN chủ tiệm.';
+        return;
+      }
+      msg.textContent = '';
+      inp.value = '';
+      unlocked = true;
+      sessionStorage.setItem('em_beer_owner_ok', '1');
+      render();
+    }
 
     async function pullCloud() {
       if (!navigator.onLine) return;
@@ -483,6 +572,7 @@
 
     function render() {
       rotateDayIfNeeded();
+      syncAuthGate();
       ['menu', 'services', 'customers', 'finance'].forEach((t) => {
         document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
         document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', activeTab === t);
@@ -550,7 +640,7 @@
                   <div class="sub">Số lần: <b>${c.visits}/${GOAL_VISITS}</b> • Đã tặng: ${c.giftsGiven || 0} • Vắng: ${daysSince(c.lastVisit)}</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  ${readyGift ? `<button class="gold" style="width:auto;padding:6px 10px;" onclick="redeemGift('${c.id}')">Trao quà & Reset</button>` : ''}
+                  ${readyGift ? `<button class="gold" style="width:auto;padding:6px 10px;" onclick="redeemGift('${c.id}')">Trao quà &amp; Reset</button>` : ''}
                   <button class="pill" onclick="renameCustomer('${c.id}')">Đổi tên</button>
                   <button class="primary" style="width:auto;padding:6px 10px;" onclick="bumpCustomer('${c.id}')">+1 lần</button>
                   <button class="danger" style="width:auto;padding:6px 8px;" onclick="delCustomer('${c.id}')">Xóa</button>
@@ -562,6 +652,29 @@
       renderCalendar();
     }
 
+    document.getElementById('roleOwner').onclick = () => {
+      authRole = 'owner';
+      document.getElementById('pinMsg').textContent = '';
+      syncAuthGate();
+    };
+    document.getElementById('roleGuest').onclick = () => {
+      authRole = 'guest';
+      syncAuthGate();
+    };
+    document.getElementById('btnGoGuest').onclick = () => {
+      window.location.href = './order.html';
+    };
+    document.getElementById('btnUnlock').onclick = unlockOwner;
+    document.getElementById('pinInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      if (e.target.value.length === 4 && e.target.value === OWNER_PIN) unlockOwner();
+    });
+    document.getElementById('btnLock').onclick = () => {
+      unlocked = false;
+      authRole = 'owner';
+      sessionStorage.removeItem('em_beer_owner_ok');
+      render();
+    };
     document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { activeTab = b.dataset.tab; render(); }; });
 
     document.getElementById('quickCustomerPick').onchange = (e) => {
