@@ -36,13 +36,14 @@
     }
     .brand { display:flex; align-items:center; gap:8px; min-width:0; }
     .fish-icon { font-size:26px; line-height:1; flex-shrink:0; filter:drop-shadow(0 2px 6px rgba(245,184,46,0.35)); }
-    h1 { margin:0; font-size:22px; line-height:1.1; color:var(--gold); letter-spacing:0.2px; font-weight:800; }
+    h1 { margin:0; font-size:20px; line-height:1.1; color:var(--gold); letter-spacing:0.2px; font-weight:800; }
     .sub { font-size:12px; color:var(--muted); }
-    .lock-btn {
-      width:40px; height:40px; flex-shrink:0; padding:0;
-      border-radius:12px; border:1px solid var(--line);
-      background:rgba(58, 25, 21, 0.92); color:var(--gold);
-      font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+    .header-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .guest-link {
+      width:auto; padding:8px 12px; border-radius:12px;
+      border:1px solid rgba(245, 184, 46, 0.45);
+      background:rgba(58, 25, 21, 0.95); color:var(--gold);
+      font-size:12px; font-weight:700; white-space:nowrap; cursor:pointer;
     }
     .pill {
       border:1px solid var(--line); background:rgba(58, 25, 21, 0.9); color:var(--gold);
@@ -106,94 +107,17 @@
       color:#1d1007; font-weight:800;
       background:linear-gradient(180deg, rgba(245,184,46,0.95), rgba(217,148,20,0.92));
     }
-    #lockScreen {
-      position:fixed; inset:0; z-index:50; background:var(--bg);
-      display:flex; align-items:center; justify-content:center; padding:20px;
-    }
   </style>
 </head>
-<body><!-- Khối màn hình khóa ghép vào đầu <body> của www/index.html -->
-<div id="lockScreen" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(180deg,rgba(20,13,12,0.88),rgba(14,9,9,0.96)),url('./stall-bg.jpg') center/cover no-repeat;">
-  <div style="width:100%;max-width:380px;background:rgba(42,20,18,0.94);border:1px solid rgba(245,184,46,0.35);border-radius:16px;padding:18px;display:grid;gap:12px;color:#fbf5f2;box-shadow:0 14px 36px rgba(0,0,0,0.5);">
-    <div style="text-align:center;">
-      <div style="font-size:20px;font-weight:800;color:#f5b82e;">Đồ Nướng Em Beer</div>
-      <div style="font-size:12px;color:#d6c2bc;margin-top:4px;">Chủ quán nhập PIN 4 số • Khách bấm đặt món</div>
-    </div>
-
-    <input
-      id="ownerPinInput"
-      type="password"
-      inputmode="numeric"
-      maxlength="4"
-      placeholder="Nhập mã PIN chủ (2502)"
-      autocomplete="one-time-code"
-      style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(245,184,46,0.3);background:#180e0d;color:#fbf5f2;font-size:16px;text-align:center;letter-spacing:6px;"
-    />
-
-    <button
-      id="btnUnlockOwner"
-      type="button"
-      style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(245,184,46,0.55);background:linear-gradient(135deg,#e03e2d,#b82318);color:#fff8eb;font-weight:700;font-size:15px;cursor:pointer;"
-    >
-      Mở trang chủ quán
-    </button>
-
-    <button
-      id="btnGoCustomerOrder"
-      type="button"
-      onclick="window.location.href='./order.html'"
-      style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(245,184,46,0.45);background:#2a1715;color:#f5b82e;font-weight:700;font-size:15px;cursor:pointer;"
-    >
-      Khách đặt món
-    </button>
-
-    <div id="pinMsg" style="min-height:18px;font-size:12px;color:#fca5a5;text-align:center;"></div>
-  </div>
-</div>
-
-<script>
-  (function () {
-    const OWNER_PIN = '2502';
-    const pinInput = document.getElementById('ownerPinInput');
-    const lockScreen = document.getElementById('lockScreen');
-    const pinMsg = document.getElementById('pinMsg');
-
-    function unlockOwner() {
-      if (!pinInput || !lockScreen) return;
-      if (pinInput.value.trim() === OWNER_PIN) {
-        lockScreen.style.display = 'none';
-        pinMsg.textContent = '';
-      } else {
-        pinMsg.textContent = 'Sai mã PIN chủ quán.';
-      }
-    }
-
-    if (pinInput) {
-      pinInput.addEventListener('input', function () {
-        pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
-        if (pinInput.value.length === 4) unlockOwner();
-      });
-    }
-    const btnUnlock = document.getElementById('btnUnlockOwner');
-    if (btnUnlock) btnUnlock.addEventListener('click', unlockOwner);
-  })();
-</script>
-
-  <div id="lockScreen">
-    <div class="card" style="width:100%;max-width:360px;">
-      <div class="title">🐟 Đồ Nướng Em Beer • Chủ tiệm</div>
-      <div class="sub">Nhập mã PIN chủ tiệm để mở quản lý.</div>
-      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mã PIN" />
-      <button class="primary" id="btnUnlock" type="button">Mở app</button>
-    </div>
-  </div>
-
+<body>
   <header>
     <div class="brand">
       <span class="fish-icon" aria-hidden="true">🐟</span>
       <h1>Đồ Nướng Em Beer</h1>
     </div>
-    <button class="lock-btn" id="btnLock" type="button" title="Khóa app" aria-label="Khóa app">🔒</button>
+    <div class="header-actions">
+      <button class="guest-link" type="button" onclick="window.location.href='./order.html'">Khách đặt món</button>
+    </div>
   </header>
 
   <main>
@@ -328,7 +252,6 @@
       appId: 'donuongembeer-main'
     };
     const STATE_KEY = 'em_beer_owner_state_v1';
-    const OWNER_PIN = '2502';
     const GOAL_VISITS = 50;
 
     const todayKey = (d = new Date()) => {
@@ -374,7 +297,6 @@
     rotateDayIfNeeded();
 
     let activeTab = 'menu';
-    let unlocked = sessionStorage.getItem('em_beer_owner_ok') === '1';
     let calCursor = new Date();
     let selectedDate = todayKey();
 
@@ -561,7 +483,6 @@
 
     function render() {
       rotateDayIfNeeded();
-      document.getElementById('lockScreen').classList.toggle('hidden', unlocked);
       ['menu', 'services', 'customers', 'finance'].forEach((t) => {
         document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
         document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', activeTab === t);
@@ -641,12 +562,6 @@
       renderCalendar();
     }
 
-    document.getElementById('btnUnlock').onclick = () => {
-      const inp = document.getElementById('pinInput');
-      if (inp.value.trim() !== OWNER_PIN) return alert('Sai PIN chủ tiệm');
-      inp.value = ''; unlocked = true; sessionStorage.setItem('em_beer_owner_ok', '1'); render();
-    };
-    document.getElementById('btnLock').onclick = () => { unlocked = false; sessionStorage.removeItem('em_beer_owner_ok'); render(); };
     document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { activeTab = b.dataset.tab; render(); }; });
 
     document.getElementById('quickCustomerPick').onchange = (e) => {
