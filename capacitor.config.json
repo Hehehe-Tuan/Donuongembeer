@@ -1,8 +1,5 @@
 {
-  "appId": "com.embeer.donuong",
-  "appName": "Đồ Nướng Em Beer",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
+  "appId": "com.donuongembeer.app",
+  "appName": "Quản lí cửa hàng",
+  "webDir": "www"
 }
