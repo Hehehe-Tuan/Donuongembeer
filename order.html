@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đồ Nướng Em Beer • Đặt Món & Tích Điểm</title>
+  <style>
+    :root {
+      --bg:#140d0c;
+      --card:rgba(42, 20, 18, 0.90);
+      --line:rgba(245, 184, 46, 0.25);
+      --accent:#d93829;
+      --gold:#f5b82e;
+      --text:#fbf5f2;
+      --muted:#d6c2bc;
+      --ok:#22c55e;
+    }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body {
+      margin:0;
+      color:var(--text);
+      padding-bottom:84px;
+      background:
+        radial-gradient(circle at top, rgba(245, 184, 46, 0.16), transparent 45%),
+        linear-gradient(180deg, rgba(20, 13, 12, 0.80), rgba(14, 9, 9, 0.94)),
+        url('./stall-bg.png') center / cover fixed no-repeat,
+        var(--bg);
+    }
+    header {
+      position:sticky; top:0; z-index:10;
+      background:rgba(28, 13, 12, 0.96);
+      backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--line);
+      padding:12px 14px; display:flex; justify-content:space-between; align-items:center;
+    }
+    .brand { display:flex; align-items:center; gap:8px; }
+    .fish-icon { font-size:24px; line-height:1; }
+    h1 { margin:0; font-size:20px; color:var(--gold); font-weight:800; }
+    .sub { font-size:12px; color:var(--muted); }
+    main { padding:12px 14px; display:grid; gap:12px; }
+    .card {
+      background:var(--card); border:1px solid var(--line); border-radius:14px;
+      padding:12px; display:grid; gap:10px; box-shadow:0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .title { font-weight:700; color:var(--gold); font-size:15px; }
+    input, select, button {
+      border-radius:10px; border:1px solid rgba(245, 184, 46, 0.24); background:#180e0d;
+      color:var(--text); padding:10px; font-size:14px; width:100%;
+    }
+    button { cursor:pointer; }
+    button.primary {
+      background:linear-gradient(135deg, #e03e2d, #b82318);
+      border-color:#f5b82e55; color:#fff8eb; font-weight:700;
+    }
+    button.qty-btn {
+      width:34px; height:34px; padding:0; font-size:18px; font-weight:700;
+      display:flex; align-items:center; justify-content:center;
+      background:#2a1715; border-color:var(--line); color:var(--gold);
+    }
+    .menu-item {
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      padding:10px 0; border-bottom:1px solid rgba(245, 184, 46, 0.12);
+    }
+    .menu-item:last-child { border-bottom:0; }
+    .qty-box { display:flex; align-items:center; gap:8px; }
+    .qty-val { min-width:20px; text-align:center; font-weight:700; font-size:15px; }
+    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; }
+    .wait { background:#452c09; color:#fde68a; }
+    .done { background:#12331d; color:#86efac; }
+    .voucher {
+      background:#3a2307; border:1px solid var(--gold); color:#fde68a;
+      padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; display:inline-block;
+    }
+    .progress-wrap {
+      width:100%; height:14px; background:#180e0d; border-radius:999px;
+      border:1px solid rgba(245, 184, 46, 0.3); overflow:hidden;
+    }
+    .progress-bar {
+      height:100%; background:linear-gradient(90deg, #e03e2d, #f5b82e);
+      transition:width 0.3s ease;
+    }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .hidden { display:none !important; }
+    .toast {
+      position:fixed; bottom:76px; left:50%; transform:translateX(-50%);
+      background:#166534; color:#fff; padding:10px 16px; border-radius:999px;
+      font-size:13px; font-weight:700; z-index:40; box-shadow:0 4px 16px rgba(0,0,0,0.4);
+    }
+    nav {
+      position:fixed; bottom:0; left:0; right:0;
+      background:rgba(24, 11, 10, 0.98);
+      backdrop-filter:blur(10px);
+      border-top:1px solid rgba(245, 184, 46, 0.35);
+      display:grid; grid-template-columns:repeat(3,1fr); height:64px;
+    }
+    nav button {
+      border:0; border-radius:0; background:transparent; color:var(--muted);
+      font-size:13px; font-weight:600; height:100%;
+      border-right:1px solid rgba(245, 184, 46, 0.22);
+      display:flex; align-items:center; justify-content:center;
+    }
+    nav button:last-child { border-right:0; }
+    nav button.active {
+      color:#1d1007; font-weight:800;
+      background:linear-gradient(180deg, rgba(245,184,46,0.95), rgba(217,148,20,0.92));
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="fish-icon" aria-hidden="true">🐟</span>
+      <div>
+        <h1>Đồ Nướng Em Beer</h1>
+        <div class="sub">Đặt món nhanh & Tích điểm đổi quà</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. MENU & ĐẶT MÓN -->
+    <section id="tab-order" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Thông tin khách hàng</div>
+        <div class="grid2">
+          <input id="custName" placeholder="Tên của bạn *" />
+          <input id="custPhone" type="tel" inputmode="numeric" placeholder="Số điện thoại *" />
+        </div>
+        <div class="grid2">
+          <select id="orderType">
+            <option value="ship">Giao ship tận nơi</option>
+            <option value="pickup">Lấy tại quán / Ăn tại quán</option>
+          </select>
+          <input id="shipFee" type="number" min="0" value="15000" placeholder="Phí ship" />
+        </div>
+        <input id="custAddress" placeholder="Địa chỉ giao hàng (bỏ trống nếu lấy tại quán)" />
+        <input id="orderNote" placeholder="Ghi chú (ít cay, nướng kỹ, thêm tương...)" />
+      </div>
+
+      <div class="card">
+        <div class="title">Chọn món nướng</div>
+        <div id="menuList" class="sub">Đang tải menu...</div>
+      </div>
+
+      <div class="card" id="cartCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="title">Tổng đơn tạm tính</span>
+          <strong id="cartTotal" style="font-size:18px;color:var(--gold);">0đ</strong>
+        </div>
+        <div id="cartSummary" class="sub">Chưa chọn món nào.</div>
+        <button class="primary" id="btnSubmitOrder" type="button">Gửi đơn đặt món</button>
+      </div>
+    </section>
+
+    <!-- 2. ĐƠN CỦA TÔI -->
+    <section id="tab-myorders" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Đơn hàng của tôi</div>
+        <div class="sub">Hiển thị theo Tên/SĐT bạn đã nhập ở tab Đặt món.</div>
+        <div id="myOrdersList" class="sub">Chưa có đơn hàng nào.</div>
+      </div>
+    </section>
+
+    <!-- 3. TÍCH ĐIỂM -->
+    <section id="tab-loyalty" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="title">Thẻ tích điểm thành viên</div>
+        <div id="loyaltyInfo" class="sub">Nhập Tên của bạn ở tab Đặt món để xem điểm tích lũy.</div>
+      </div>
+      <div class="card">
+        <div class="title">Cách tích điểm & nhận quà</div>
+        <div class="sub" style="line-height:1.6;">
+          • Mỗi lần đặt món và hoàn thành đơn sẽ được cộng <b>+1 lần</b>.<br>
+          • Đủ <b>50 lần</b> sẽ nhận quà đặc biệt từ chủ quán và nhận thêm <b>Voucher giảm 10%</b> cho đơn tiếp theo.<br>
+          • Khi quán bấm xác nhận <b>Thành công</b>, điểm tự cập nhật trên hệ thống.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <nav>
+    <button class="active" data-tab="order" type="button">Đặt món</button>
+    <button data-tab="myorders" type="button">Đơn của tôi</button>
+    <button data-tab="loyalty" type="button">Tích điểm</button>
+  </nav>
+
+  <script>
+    const CLOUD_CFG = {
+      url: 'https://ywewbzdpjerqmwwephhs.supabase.co',
+      anonKey: 'sb_publishable_KMm7RYUYugtq4qCwmTT06g_t5KpcY',
+      appId: 'donuongembeer-main'
+    };
+    const GOAL_VISITS = 50;
+    const PROFILE_KEY = 'em_beer_customer_profile';
+
+    const todayKey = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+
+    let cloudState = { services: [], customers: [], shipOrders: [] };
+    let cart = {};
+    let activeTab = 'order';
+
+    const savedProfile = (() => {
+      try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); }
+      catch (_) { return {}; }
+    })();
+
+    document.getElementById('custName').value = savedProfile.name || '';
+    document.getElementById('custPhone').value = savedProfile.phone || '';
+    document.getElementById('custAddress').value = savedProfile.address || '';
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function saveProfile() {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({
+        name: document.getElementById('custName').value.trim(),
+        phone: document.getElementById('custPhone').value.trim(),
+        address: document.getElementById('custAddress').value.trim()
+      }));
+    }
+
+    async function fetchCloud() {
+      try {
+        const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`, {
+          headers: { apikey: CLOUD_CFG.anonKey, Authorization: `Bearer ${CLOUD_CFG.anonKey}` }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (rows?.[0]?.data) {
+          cloudState = { ...cloudState, ...rows[0].data };
+          render();
+        }
+      } catch (_) {}
+    }
+
+    async function pushOrdersToCloud(newOrders) {
+      const resGet = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`, {
+        headers: { apikey: CLOUD_CFG.anonKey, Authorization: `Bearer ${CLOUD_CFG.anonKey}` }
+      });
+      if (!resGet.ok) throw new Error('Lỗi kết nối');
+      const rows = await resGet.json();
+      const latest = rows?.[0]?.data || { services: [], customers: [], shipOrders: [], bills: [], expenses: [] };
+      latest.shipOrders = [...newOrders, ...(latest.shipOrders || [])];
+
+      const resPost = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
+        method: 'POST',
+        headers: {
+          apikey: CLOUD_CFG.anonKey,
+          Authorization: `Bearer ${CLOUD_CFG.anonKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({ app_id: CLOUD_CFG.appId, data: latest, updated_at: new Date().toISOString() })
+      });
+      if (!resPost.ok) throw new Error('Không gửi được đơn');
+      cloudState = latest;
+    }
+
+    window.chgQty = (idx, delta) => {
+      const next = Math.max(0, (cart[idx] || 0) + delta);
+      if (next === 0) delete cart[idx];
+      else cart[idx] = next;
+      renderCart();
+      renderMenu();
+    };
+
+    function renderMenu() {
+      const list = cloudState.services || [];
+      if (!list.length) {
+        document.getElementById('menuList').innerHTML = 'Chưa có món nào từ quán.';
+        return;
+      }
+      document.getElementById('menuList').innerHTML = list.map((s, i) => `
+        <div class="menu-item">
+          <div>
+            <strong>${s.name}</strong>
+            <div class="sub" style="color:var(--gold);font-weight:700;">${fmt(s.price)}</div>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" type="button" onclick="chgQty(${i}, -1)">-</button>
+            <span class="qty-val">${cart[i] || 0}</span>
+            <button class="qty-btn" type="button" onclick="chgQty(${i}, 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCart() {
+      const list = cloudState.services || [];
+      let subTotal = 0;
+      const picked = [];
+      Object.keys(cart).forEach((k) => {
+        const s = list[Number(k)];
+        const q = cart[k];
+        if (s && q > 0) {
+          subTotal += s.price * q;
+          picked.push(`${s.name} x${q}`);
+        }
+      });
+      const isShip = document.getElementById('orderType').value === 'ship';
+      const fee = (isShip && picked.length) ? Math.max(0, Number(document.getElementById('shipFee').value) || 0) : 0;
+      document.getElementById('cartTotal').textContent = fmt(subTotal + fee);
+      document.getElementById('cartSummary').textContent = picked.length
+        ? `${picked.join(', ')}${fee > 0 ? ` + Ship ${fmt(fee)}` : ''}`
+        : 'Chưa chọn món nào.';
+    }
+
+    function renderMyOrders() {
+      const name = document.getElementById('custName').value.trim().toLowerCase();
+      if (!name) {
+        document.getElementById('myOrdersList').innerHTML = 'Nhập <b>Tên của bạn</b> ở tab Đặt món để theo dõi đơn.';
+        return;
+      }
+      const orders = (cloudState.shipOrders || []).filter((o) => (o.customer || '').trim().toLowerCase() === name);
+      document.getElementById('myOrdersList').innerHTML = orders.length
+        ? orders.map((o) => `
+          <div class="menu-item">
+            <div>
+              <strong>${o.item}</strong> x${o.qty} (${fmt(o.total)})
+              <div class="sub">${o.date || ''} • ${o.note || ''}</div>
+            </div>
+            <span class="badge ${o.status === 'done' ? 'done' : 'wait'}">${o.status === 'done' ? 'Hoàn thành' : 'Chờ quán'}</span>
+          </div>
+        `).join('')
+        : 'Bạn chưa có đơn hàng nào.';
+    }
+
+    function renderLoyalty() {
+      const name = document.getElementById('custName').value.trim().toLowerCase();
+      const box = document.getElementById('loyaltyInfo');
+      if (!name) {
+        box.innerHTML = 'Nhập <b>Tên của bạn</b> ở tab Đặt món để xem số lần tích điểm.';
+        return;
+      }
+      const cust = (cloudState.customers || []).find((c) => (c.name || '').trim().toLowerCase() === name);
+      if (!cust) {
+        box.innerHTML = `Xin chào <b>${document.getElementById('custName').value.trim()}</b>! Đặt đơn đầu tiên để bắt đầu tích điểm (0/${GOAL_VISITS}).`;
+        return;
+      }
+      const visits = Number(cust.visits) || 0;
+      const pct = Math.min(100, Math.round((visits / GOAL_VISITS) * 100));
+      box.innerHTML = `
+        <div style="display:grid;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:16px;color:#fff;">${cust.name}</strong>
+            <strong style="color:var(--gold);">${visits}/${GOAL_VISITS} lần</strong>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+          <div class="sub">${visits >= GOAL_VISITS ? 'Chúc mừng! Bạn đã đủ mốc 50 lần — liên hệ quán để nhận quà!' : `Còn ${GOAL_VISITS - visits} lần nữa là nhận quà từ quán.`}</div>
+          ${cust.voucher10 > 0 ? `<div><span class="voucher">Bạn đang có Voucher giảm 10% (x${cust.voucher10})</span></div>` : ''}
+        </div>
+      `;
+    }
+
+    function render() {
+      ['order', 'myorders', 'loyalty'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
+        document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', activeTab === t);
+      });
+      renderMenu();
+      renderCart();
+      renderMyOrders();
+      renderLoyalty();
+    }
+
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.onclick = () => { activeTab = b.dataset.tab; render(); };
+    });
+    document.getElementById('orderType').onchange = renderCart;
+    document.getElementById('shipFee').oninput = renderCart;
+    document.getElementById('custName').oninput = () => { saveProfile(); renderMyOrders(); renderLoyalty(); };
+    document.getElementById('custPhone').oninput = saveProfile;
+    document.getElementById('custAddress').oninput = saveProfile;
+
+    document.getElementById('btnSubmitOrder').onclick = async () => {
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const addr = document.getElementById('custAddress').value.trim();
+      const note = document.getElementById('orderNote').value.trim();
+      const type = document.getElementById('orderType').value;
+
+      if (!name || !phone) return alert('Vui lòng nhập Tên và Số điện thoại');
+      const list = cloudState.services || [];
+      const items = Object.keys(cart)
+        .map((k) => ({ svc: list[Number(k)], qty: cart[k] }))
+        .filter((x) => x.svc && x.qty > 0);
+      if (!items.length) return alert('Bạn chưa chọn món nào');
+
+      saveProfile();
+      const fee = type === 'ship' ? Math.max(0, Number(document.getElementById('shipFee').value) || 0) : 0;
+      const noteParts = [phone, type === 'ship' ? (addr || 'Ship') : 'Tại quán', note].filter(Boolean).join(' • ');
+
+      const newOrders = items.map((x, idx) => ({
+        id: 'sh_' + Date.now() + '_' + idx,
+        customerId: null,
+        customer: name,
+        note: idx === 0 && fee > 0 ? `${noteParts} (+Ship ${fmt(fee)})` : noteParts,
+        item: x.svc.name,
+        qty: x.qty,
+        total: (x.svc.price * x.qty) + (idx === 0 ? fee : 0),
+        status: 'wait',
+        date: todayKey()
+      }));
+
+      const btn = document.getElementById('btnSubmitOrder');
+      btn.disabled = true;
+      btn.textContent = 'Đang gửi đơn...';
+      try {
+        await pushOrdersToCloud(newOrders);
+        cart = {};
+        document.getElementById('orderNote').value = '';
+        activeTab = 'myorders';
+        render();
+        showToast('Đã gửi đơn thành công!');
+      } catch (e) {
+        alert('Chưa gửi được đơn, vui lòng kiểm tra mạng và thử lại.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Gửi đơn đặt món';
+      }
+    };
+
+    render();
+    fetchCloud();
+  </script>
+</body>
+</html>
