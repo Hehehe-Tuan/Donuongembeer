@@ -145,7 +145,6 @@
   </style>
 </head>
 <body>
-  <!-- Cổng đăng nhập 1 lớp duy nhất: Chủ (PIN) hoặc Khách (order.html) -->
   <div id="authGate">
     <div class="gate-card">
       <div style="text-align:center;">
@@ -185,7 +184,6 @@
   </header>
 
   <main>
-    <!-- 1. MENU -->
     <section id="tab-menu" style="display:grid;gap:12px;">
       <div class="card">
         <div class="title">Bảng dịch vụ (Thêm / Sửa món)</div>
@@ -203,7 +201,6 @@
       </div>
     </section>
 
-    <!-- 2. DỊCH VỤ -->
     <section id="tab-services" class="hidden" style="display:grid;gap:12px;">
       <div class="card">
         <div class="title">Đặt nhanh &amp; Tạo hóa đơn</div>
@@ -242,7 +239,6 @@
       </div>
     </section>
 
-    <!-- 3. KHÁCH HÀNG -->
     <section id="tab-customers" class="hidden" style="display:grid;gap:12px;">
       <div class="card">
         <div class="title">Thêm khách hàng</div>
@@ -258,7 +254,6 @@
       </div>
     </section>
 
-    <!-- 4. THU / CHI -->
     <section id="tab-finance" class="hidden" style="display:grid;gap:12px;">
       <div class="card">
         <div class="title">Thêm khoản chi</div>
@@ -334,20 +329,33 @@
       return v + 'đ';
     };
 
+    const defaultServices = () => ([
+      { id: 's1', name: 'Cá nướng', price: 120000 },
+      { id: 's2', name: 'Thịt xiên', price: 5000 }
+    ]);
+
     const defaultState = () => ({
       activeDay: todayKey(),
-      services: [
-        { id: 's1', name: 'Cá nướng', price: 120000 },
-        { id: 's2', name: 'Thịt xiên', price: 5000 }
-      ],
+      services: defaultServices(),
       customers: [],
       bills: [],
       shipOrders: [],
       expenses: []
     });
 
+    function normalizeState(raw) {
+      const base = defaultState();
+      const merged = { ...base, ...(raw && typeof raw === 'object' ? raw : {}) };
+      merged.services = Array.isArray(merged.services) && merged.services.length ? merged.services : defaultServices();
+      merged.customers = Array.isArray(merged.customers) ? merged.customers : [];
+      merged.bills = Array.isArray(merged.bills) ? merged.bills : [];
+      merged.shipOrders = Array.isArray(merged.shipOrders) ? merged.shipOrders : [];
+      merged.expenses = Array.isArray(merged.expenses) ? merged.expenses : [];
+      return merged;
+    }
+
     let state = (() => {
-      try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(STATE_KEY) || '{}') }; }
+      try { return normalizeState(JSON.parse(localStorage.getItem(STATE_KEY) || '{}')); }
       catch (_) { return defaultState(); }
     })();
 
@@ -397,16 +405,20 @@
         });
         if (!res.ok) return;
         const rows = await res.json();
-        if (rows?.[0]?.data) {
-          state = { ...defaultState(), ...rows[0].data };
+        const cloudData = rows?.[0]?.data;
+        if (cloudData) {
+          state = normalizeState(cloudData);
           rotateDayIfNeeded();
           localStorage.setItem(STATE_KEY, JSON.stringify(state));
           render();
+        } else {
+          await saveAll();
         }
       } catch (_) {}
     }
 
     async function saveAll() {
+      state = normalizeState(state);
       state.activeDay = todayKey();
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       if (!navigator.onLine) return;
