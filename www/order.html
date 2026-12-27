@@ -152,7 +152,7 @@
     <section id="tab-sent" class="hidden" style="display:grid;gap:12px;">
       <div class="card">
         <div class="title">Trạng thái gửi của bạn</div>
-        <div class="sub">Chỉ hiển thị món & trạng thái bếp/giao — không hiển thị hóa đơn quán.</div>
+        <div class="sub">Chỉ hiển thị món &amp; trạng thái bếp/giao — không hiển thị hóa đơn quán.</div>
         <div id="myOrdersList" class="sub">Chưa có đơn nào.</div>
       </div>
     </section>
@@ -172,13 +172,25 @@
       appId: 'donuongembeer-main'
     };
     const PROFILE_KEY = 'em_beer_guest_session';
+    const FALLBACK_MENU = [
+      { id: 's1', name: 'Cá nướng', price: 120000 },
+      { id: 's2', name: 'Thịt xiên', price: 5000 },
+      { id: 's3', name: 'Cánh gà nướng', price: 25000 },
+      { id: 's4', name: 'Bia lạnh', price: 18000 }
+    ];
+
     const todayKey = () => {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
     const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+    const escapeHtml = (s) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
-    let cloudState = { services: [], shipOrders: [] };
+    let cloudState = { services: FALLBACK_MENU.slice(), shipOrders: [] };
     let cart = {};
     let activeTab = 'order';
 
@@ -221,8 +233,9 @@
         const rows = await res.json();
         const d = rows?.[0]?.data;
         if (d) {
+          const remoteServices = Array.isArray(d.services) ? d.services.filter((x) => x && x.name) : [];
           cloudState = {
-            services: Array.isArray(d.services) ? d.services : [],
+            services: remoteServices.length ? remoteServices : FALLBACK_MENU.slice(),
             shipOrders: Array.isArray(d.shipOrders) ? d.shipOrders : []
           };
           render();
@@ -236,8 +249,11 @@
       });
       if (!resGet.ok) throw new Error('GET_' + resGet.status);
       const rows = await resGet.json();
-      const latest = rows?.[0]?.data || { services: [], customers: [], shipOrders: [], bills: [], expenses: [] };
-      latest.shipOrders = [...newOrders, ...(latest.shipOrders || [])];
+      const latest = rows?.[0]?.data || { services: cloudState.services, customers: [], shipOrders: [], bills: [], expenses: [] };
+      if (!Array.isArray(latest.services) || !latest.services.length) {
+        latest.services = cloudState.services;
+      }
+      latest.shipOrders = [...newOrders, ...(Array.isArray(latest.shipOrders) ? latest.shipOrders : [])];
 
       const resPost = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
         method: 'POST',
@@ -253,35 +269,37 @@
       cloudState.shipOrders = latest.shipOrders;
     }
 
-    window.chgQty = (idx, delta) => {
+    function chgQty(idx, delta) {
       const next = Math.max(0, (cart[idx] || 0) + delta);
       if (next === 0) delete cart[idx];
       else cart[idx] = next;
       renderCart();
       renderMenu();
-    };
+    }
 
     function renderMenu() {
-      const list = cloudState.services || [];
-      document.getElementById('menuList').innerHTML = list.length
-        ? list.map((s, i) => `
-          <div class="menu-item">
-            <div>
-              <strong>${s.name}</strong>
-              <div class="sub">${fmt(s.price)}</div>
-            </div>
-            <div class="qty-box">
-              <button class="qty-btn" type="button" onclick="chgQty(${i}, -1)">-</button>
-              <span class="qty-val">${cart[i] || 0}</span>
-              <button class="qty-btn" type="button" onclick="chgQty(${i}, 1)">+</button>
-            </div>
+      const list = Array.isArray(cloudState.services) && cloudState.services.length
+        ? cloudState.services
+        : FALLBACK_MENU;
+      document.getElementById('menuList').innerHTML = list.map((s, i) => `
+        <div class="menu-item">
+          <div>
+            <strong>${escapeHtml(s.name)}</strong>
+            <div class="sub">${fmt(s.price)}</div>
           </div>
-        `).join('')
-        : 'Chưa có món từ quán.';
+          <div class="qty-box">
+            <button class="qty-btn" type="button" data-idx="${i}" data-delta="-1">-</button>
+            <span class="qty-val">${cart[i] || 0}</span>
+            <button class="qty-btn" type="button" data-idx="${i}" data-delta="1">+</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function renderCart() {
-      const list = cloudState.services || [];
+      const list = Array.isArray(cloudState.services) && cloudState.services.length
+        ? cloudState.services
+        : FALLBACK_MENU;
       const picked = Object.keys(cart)
         .map((k) => ({ s: list[Number(k)], q: cart[k] }))
         .filter((x) => x.s && x.q > 0);
@@ -304,8 +322,8 @@
         ? rows.map((o) => `
           <div class="menu-item">
             <div>
-              <strong>${o.item}</strong> x${o.qty}
-              <div class="sub">${o.date || ''} • ${o.note || ''}</div>
+              <strong>${escapeHtml(o.item)}</strong> x${Number(o.qty) || 1}
+              <div class="sub">${escapeHtml(o.date || '')} • ${escapeHtml(o.note || '')}</div>
             </div>
             <span class="badge ${o.status === 'done' ? 'done' : 'wait'}">${o.status === 'done' ? 'Đã xong' : 'Chờ lên đơn'}</span>
           </div>
@@ -322,6 +340,12 @@
       renderCart();
       renderSentOrders();
     }
+
+    document.getElementById('menuList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.qty-btn');
+      if (!btn) return;
+      chgQty(Number(btn.dataset.idx), Number(btn.dataset.delta));
+    });
 
     document.getElementById('btnGuestEnter').onclick = () => {
       const name = document.getElementById('gateName').value.trim();
@@ -360,7 +384,9 @@
       const type = document.getElementById('orderType').value;
 
       if (!name || !phone) return alert('Nhập Tên và Số điện thoại để quán lên đơn');
-      const list = cloudState.services || [];
+      const list = Array.isArray(cloudState.services) && cloudState.services.length
+        ? cloudState.services
+        : FALLBACK_MENU;
       const items = Object.keys(cart)
         .map((k) => ({ svc: list[Number(k)], qty: cart[k] }))
         .filter((x) => x.svc && x.qty > 0);
