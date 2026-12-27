@@ -172,11 +172,10 @@
       appId: 'donuongembeer-main'
     };
     const PROFILE_KEY = 'em_beer_guest_session';
-    const FALLBACK_MENU = [
+    // Khớp đúng 2 món mặc định ban đầu của chủ quán; khi chủ Lưu món mới sẽ ghi đè từ cloud.
+    const DEFAULT_OWNER_MENU = [
       { id: 's1', name: 'Cá nướng', price: 120000 },
-      { id: 's2', name: 'Thịt xiên', price: 5000 },
-      { id: 's3', name: 'Cánh gà nướng', price: 25000 },
-      { id: 's4', name: 'Bia lạnh', price: 18000 }
+      { id: 's2', name: 'Thịt xiên', price: 5000 }
     ];
 
     const todayKey = () => {
@@ -190,7 +189,8 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-    let cloudState = { services: FALLBACK_MENU.slice(), shipOrders: [] };
+    let cloudState = { services: DEFAULT_OWNER_MENU.slice(), shipOrders: [] };
+    let lastMenuSig = '';
     let cart = {};
     let activeTab = 'order';
 
@@ -224,6 +224,10 @@
       setTimeout(() => t.classList.add('hidden'), 2400);
     }
 
+    function menuSignature(arr) {
+      return JSON.stringify((arr || []).map((s) => [s.id || '', s.name || '', Number(s.price) || 0]));
+    }
+
     async function fetchCloud() {
       try {
         const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`, {
@@ -232,14 +236,23 @@
         if (!res.ok) return;
         const rows = await res.json();
         const d = rows?.[0]?.data;
-        if (d) {
-          const remoteServices = Array.isArray(d.services) ? d.services.filter((x) => x && x.name) : [];
-          cloudState = {
-            services: remoteServices.length ? remoteServices : FALLBACK_MENU.slice(),
-            shipOrders: Array.isArray(d.shipOrders) ? d.shipOrders : []
-          };
-          render();
+        if (!d) return;
+
+        const nextServices = Array.isArray(d.services) && d.services.length
+          ? d.services.filter((x) => x && x.name)
+          : DEFAULT_OWNER_MENU.slice();
+        const nextSig = menuSignature(nextServices);
+        const menuChanged = nextSig !== lastMenuSig;
+
+        cloudState = {
+          services: nextServices,
+          shipOrders: Array.isArray(d.shipOrders) ? d.shipOrders : []
+        };
+        if (menuChanged) {
+          lastMenuSig = nextSig;
+          cart = {};
         }
+        render();
       } catch (_) {}
     }
 
@@ -278,28 +291,26 @@
     }
 
     function renderMenu() {
-      const list = Array.isArray(cloudState.services) && cloudState.services.length
-        ? cloudState.services
-        : FALLBACK_MENU;
-      document.getElementById('menuList').innerHTML = list.map((s, i) => `
-        <div class="menu-item">
-          <div>
-            <strong>${escapeHtml(s.name)}</strong>
-            <div class="sub">${fmt(s.price)}</div>
+      const list = cloudState.services || [];
+      document.getElementById('menuList').innerHTML = list.length
+        ? list.map((s, i) => `
+          <div class="menu-item">
+            <div>
+              <strong>${escapeHtml(s.name)}</strong>
+              <div class="sub">${fmt(s.price)}</div>
+            </div>
+            <div class="qty-box">
+              <button class="qty-btn" type="button" data-idx="${i}" data-delta="-1">-</button>
+              <span class="qty-val">${cart[i] || 0}</span>
+              <button class="qty-btn" type="button" data-idx="${i}" data-delta="1">+</button>
+            </div>
           </div>
-          <div class="qty-box">
-            <button class="qty-btn" type="button" data-idx="${i}" data-delta="-1">-</button>
-            <span class="qty-val">${cart[i] || 0}</span>
-            <button class="qty-btn" type="button" data-idx="${i}" data-delta="1">+</button>
-          </div>
-        </div>
-      `).join('');
+        `).join('')
+        : 'Chưa có món từ quán.';
     }
 
     function renderCart() {
-      const list = Array.isArray(cloudState.services) && cloudState.services.length
-        ? cloudState.services
-        : FALLBACK_MENU;
+      const list = cloudState.services || [];
       const picked = Object.keys(cart)
         .map((k) => ({ s: list[Number(k)], q: cart[k] }))
         .filter((x) => x.s && x.q > 0);
@@ -384,9 +395,7 @@
       const type = document.getElementById('orderType').value;
 
       if (!name || !phone) return alert('Nhập Tên và Số điện thoại để quán lên đơn');
-      const list = Array.isArray(cloudState.services) && cloudState.services.length
-        ? cloudState.services
-        : FALLBACK_MENU;
+      const list = cloudState.services || [];
       const items = Object.keys(cart)
         .map((k) => ({ svc: list[Number(k)], qty: cart[k] }))
         .filter((x) => x.svc && x.qty > 0);
@@ -428,6 +437,10 @@
     syncGuestUI();
     render();
     fetchCloud();
+    setInterval(fetchCloud, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) fetchCloud();
+    });
   </script>
 </body>
 </html>
