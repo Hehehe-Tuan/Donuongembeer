@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg:#140d0c;
-      --card:rgba(42, 20, 18, 0.88);
+      --card:rgba(42, 20, 18, 0.9);
       --line:rgba(245, 184, 46, 0.24);
       --accent:#d93829;
       --gold:#f5b82e;
@@ -23,26 +23,27 @@
       padding-bottom:88px;
       background:
         radial-gradient(circle at top, rgba(245, 184, 46, 0.16), transparent 45%),
-        linear-gradient(180deg, rgba(20, 13, 12, 0.78), rgba(14, 9, 9, 0.92)),
+        linear-gradient(180deg, rgba(20, 13, 12, 0.8), rgba(14, 9, 9, 0.94)),
         url('./stall-bg.jpg') center / cover fixed no-repeat,
         var(--bg);
     }
     header {
       position:sticky; top:0; z-index:10;
-      background:rgba(28, 13, 12, 0.95);
+      background:rgba(28, 13, 12, 0.96);
       backdrop-filter:blur(8px);
       border-bottom:1px solid var(--line);
       padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;
     }
     .brand { display:flex; align-items:center; gap:8px; min-width:0; }
-    .fish-icon { font-size:26px; line-height:1; flex-shrink:0; filter:drop-shadow(0 2px 6px rgba(245,184,46,0.35)); }
-    h1 { margin:0; font-size:20px; line-height:1.1; color:var(--gold); letter-spacing:0.2px; font-weight:800; }
+    .fish-icon { font-size:26px; line-height:1; flex-shrink:0; }
+    h1 { margin:0; font-size:20px; line-height:1.1; color:var(--gold); font-weight:800; }
     .sub { font-size:12px; color:var(--muted); }
     .pill {
       border:1px solid var(--line); background:rgba(58, 25, 21, 0.9); color:var(--gold);
-      padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; font-weight:600;
+      padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; font-weight:600; width:auto;
     }
     main { padding:12px 14px; display:grid; gap:12px; }
+    .tab-panel { display:grid; gap:12px; }
     .card {
       background:var(--card); border:1px solid var(--line); border-radius:14px;
       padding:12px; display:grid; gap:8px; box-shadow:0 8px 24px rgba(0, 0, 0, 0.28);
@@ -73,9 +74,9 @@
     .cal-dow { text-align:center; font-size:11px; color:var(--muted); padding:2px 0; }
     .cal-day {
       min-height:54px; border:1px solid rgba(245, 184, 46, 0.16); border-radius:9px; background:#190f0e;
-      padding:4px; display:flex; flex-direction:column; justify-content:space-between; font-size:11px;
+      padding:4px; display:flex; flex-direction:column; justify-content:space-between; font-size:11px; cursor:pointer;
     }
-    .cal-day.empty { border-color:transparent; background:transparent; }
+    .cal-day.empty { border-color:transparent; background:transparent; cursor:default; }
     .cal-day.selected { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); background:#311714; }
     .cal-num { font-weight:700; color:#fff2d6; }
     .inc-txt { color:#4ade80; font-size:10px; line-height:1.15; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -87,7 +88,7 @@
       backdrop-filter:blur(10px);
       border-top:1px solid rgba(245, 184, 46, 0.35);
       display:grid; grid-template-columns:repeat(4,1fr);
-      height:64px;
+      height:64px; z-index:20;
     }
     nav button {
       border:0; border-radius:0; background:transparent; color:var(--muted);
@@ -106,12 +107,15 @@
   <header>
     <div class="brand">
       <span class="fish-icon" aria-hidden="true">🐟</span>
-      <h1>Đồ Nướng Em Beer</h1>
+      <div>
+        <h1>Đồ Nướng Em Beer</h1>
+        <div id="syncStatus" class="sub">Chủ tiệm • Đang sẵn sàng</div>
+      </div>
     </div>
   </header>
 
   <main>
-    <section id="tab-menu" style="display:grid;gap:12px;">
+    <section id="tab-menu" class="tab-panel">
       <div class="card">
         <div class="title">Bảng dịch vụ (Thêm / Sửa món)</div>
         <select id="editSvcSelect"></select>
@@ -128,7 +132,7 @@
       </div>
     </section>
 
-    <section id="tab-services" class="hidden" style="display:grid;gap:12px;">
+    <section id="tab-services" class="tab-panel hidden">
       <div class="card">
         <div class="title">Đặt nhanh &amp; Tạo hóa đơn</div>
         <div class="grid2">
@@ -166,7 +170,7 @@
       </div>
     </section>
 
-    <section id="tab-customers" class="hidden" style="display:grid;gap:12px;">
+    <section id="tab-customers" class="tab-panel hidden">
       <div class="card">
         <div class="title">Thêm khách hàng</div>
         <div class="grid3" style="grid-template-columns:3fr 1fr;">
@@ -181,7 +185,7 @@
       </div>
     </section>
 
-    <section id="tab-finance" class="hidden" style="display:grid;gap:12px;">
+    <section id="tab-finance" class="tab-panel hidden">
       <div class="card">
         <div class="title">Thêm khoản chi</div>
         <div class="grid3">
@@ -239,6 +243,12 @@
     };
     const STATE_KEY = 'em_beer_owner_state_v1';
     const GOAL_VISITS = 50;
+
+    const escapeHtml = (s) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
     const todayKey = (d = new Date()) => {
       const y = d.getFullYear();
@@ -299,8 +309,16 @@
     let calCursor = new Date();
     let selectedDate = todayKey();
 
+    function setSyncText(text) {
+      const el = document.getElementById('syncStatus');
+      if (el) el.textContent = text;
+    }
+
     async function pullCloud() {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        setSyncText('Chủ tiệm • Ngoại tuyến');
+        return;
+      }
       try {
         const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?app_id=eq.${encodeURIComponent(CLOUD_CFG.appId)}&select=data`, {
           headers: { apikey: CLOUD_CFG.anonKey, Authorization: `Bearer ${CLOUD_CFG.anonKey}` }
@@ -312,20 +330,26 @@
           state = normalizeState(cloudData);
           rotateDayIfNeeded();
           localStorage.setItem(STATE_KEY, JSON.stringify(state));
+          setSyncText('Chủ tiệm • Đã đồng bộ');
           render();
         } else {
           await saveAll();
         }
-      } catch (_) {}
+      } catch (_) {
+        setSyncText('Chủ tiệm • Lưu máy');
+      }
     }
 
     async function saveAll() {
       state = normalizeState(state);
       state.activeDay = todayKey();
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        setSyncText('Chủ tiệm • Lưu máy');
+        return;
+      }
       try {
-        await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
+        const res = await fetch(`${CLOUD_CFG.url}/rest/v1/em_beer_state?on_conflict=app_id`, {
           method: 'POST',
           headers: {
             apikey: CLOUD_CFG.anonKey,
@@ -335,7 +359,10 @@
           },
           body: JSON.stringify({ app_id: CLOUD_CFG.appId, data: state, updated_at: new Date().toISOString() })
         });
-      } catch (_) {}
+        setSyncText(res.ok ? 'Chủ tiệm • Đã đồng bộ' : 'Chủ tiệm • Lưu máy');
+      } catch (_) {
+        setSyncText('Chủ tiệm • Lưu máy');
+      }
     }
 
     function findCustomerByName(name) {
@@ -424,7 +451,7 @@
         const exp = expByDay[key] || 0;
         const sel = key === selectedDate ? 'selected' : '';
         cells.push(`
-          <div class="cal-day ${sel}" onclick="selectCalDay('${key}')">
+          <div class="cal-day ${sel}" data-day="${key}">
             <span class="cal-num">${day}</span>
             ${inc > 0 ? `<span class="inc-txt">+${fmtShort(inc)}</span>` : ''}
             ${exp > 0 ? `<span class="exp-txt">-${fmtShort(exp)}</span>` : ''}
@@ -445,3 +472,265 @@
       document.getElementById('sumMonth').innerHTML = `Thu: <b style="color:#4ade80;">${fmt(revMonth)}</b><br>Chi: <b style="color:#f87171;">${fmt(expMonth)}</b><br>Còn: <b>${fmt(revMonth - expMonth)}</b>`;
 
       document.getElementById('lblDayDetail').textContent = `Chi tiết ngày ${selectedDate}`;
+      const detailRows = [
+        ...dayBills.map((b) => `
+          <div class="row">
+            <div><strong>${escapeHtml(b.item)}</strong> x${Number(b.qty) || 1} <span class="sub">• ${escapeHtml(b.customer)}</span></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <strong style="color:#4ade80;">+${fmt(b.total)}</strong>
+              <button class="danger" style="width:auto;padding:4px 8px;font-size:12px;" data-del-bill="${escapeHtml(b.id)}">Xóa</button>
+            </div>
+          </div>
+        `),
+        ...dayExps.map((e) => `
+          <div class="row">
+            <div><strong>${escapeHtml(e.title)}</strong> <span class="sub">• Khoản chi</span></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <strong style="color:#f87171;">-${fmt(e.amount)}</strong>
+              <button class="danger" style="width:auto;padding:4px 8px;font-size:12px;" data-del-exp="${escapeHtml(e.id)}">Xóa</button>
+            </div>
+          </div>
+        `)
+      ];
+      document.getElementById('dayDetailList').innerHTML = detailRows.length ? detailRows.join('') : 'Chưa có thu/chi ngày này.';
+    }
+
+    function render() {
+      rotateDayIfNeeded();
+      ['menu', 'services', 'customers', 'finance'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', activeTab !== t);
+        document.querySelector(`nav [data-tab="${t}"]`).classList.toggle('active', activeTab === t);
+      });
+
+      const svcOpts = state.services.map((s, i) => `<option value="${i}">${escapeHtml(s.name)} — ${fmt(s.price)}</option>`).join('');
+      document.getElementById('quickService').innerHTML = svcOpts;
+      document.getElementById('shipService').innerHTML = svcOpts;
+
+      const editSel = document.getElementById('editSvcSelect');
+      editSel.innerHTML = `<option value="">-- Tạo món mới --</option>` + state.services.map((s, i) => `<option value="${i}">${escapeHtml(s.name)} (${fmt(s.price)})</option>`).join('');
+
+      const pick = document.getElementById('quickCustomerPick');
+      if (pick) {
+        const prev = pick.value;
+        pick.innerHTML = `<option value="">-- Chọn khách đã lưu --</option>` +
+          state.customers.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.visits}/${GOAL_VISITS})</option>`).join('');
+        pick.value = state.customers.some((c) => c.name === prev) ? prev : '';
+      }
+      document.getElementById('customerNameList').innerHTML = state.customers.map((c) => `<option value="${escapeHtml(c.name)}"></option>`).join('');
+
+      document.getElementById('serviceList').innerHTML = state.services.map((s) =>
+        `<div class="row"><strong>${escapeHtml(s.name)}</strong><span>${fmt(s.price)}</span></div>`
+      ).join('');
+
+      const td = todayKey();
+      const billsToday = state.bills.filter((b) => b.date === td);
+      document.getElementById('lblTodayBills').textContent = `Hóa đơn trong ngày (${td})`;
+      document.getElementById('todayBillsAll').innerHTML = billsToday.length
+        ? billsToday.map((b) => {
+            const matched = b.customerId ? state.customers.find((c) => c.id === b.customerId) : findCustomerByName(b.customer);
+            const label = matched ? matched.name : b.customer;
+            const tag = b.source === 'ship' ? 'Ship' : 'Quán';
+            return `<div class="row"><div><strong>${escapeHtml(b.item)}</strong> x${Number(b.qty) || 1} <span class="sub">• ${escapeHtml(label)} • ${tag}${b.discounted ? ' (-10%)' : ''}</span></div><strong>${fmt(b.total)}</strong></div>`;
+          }).join('')
+        : 'Chưa có hóa đơn hôm nay.';
+
+      document.getElementById('shipList').innerHTML = state.shipOrders.length
+        ? state.shipOrders.map((o) => {
+            const matched = o.customerId ? state.customers.find((c) => c.id === o.customerId) : findCustomerByName(o.customer);
+            const label = matched ? matched.name : o.customer;
+            return `
+              <div class="row">
+                <div>
+                  <strong>${escapeHtml(label)}</strong> • ${escapeHtml(o.item)} x${Number(o.qty) || 1} (${fmt(o.total)})
+                  <div class="sub">${escapeHtml(o.note || '')} • <span class="badge ${o.status === 'done' ? 'done' : 'wait'}">${o.status === 'done' ? 'Thành công' : 'Chờ'}</span></div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${o.status !== 'done' ? `<button class="ok" style="width:auto;padding:6px 10px;" data-ship-done="${escapeHtml(o.id)}">Thành công</button>` : ''}
+                  <button class="danger" style="width:auto;padding:6px 8px;" data-ship-del="${escapeHtml(o.id)}">Xóa</button>
+                </div>
+              </div>`;
+          }).join('')
+        : 'Chưa có đơn giao hàng.';
+
+      document.getElementById('customerList').innerHTML = state.customers.length
+        ? state.customers.map((c) => {
+            const readyGift = (Number(c.visits) || 0) >= GOAL_VISITS;
+            return `
+              <div class="row">
+                <div>
+                  <strong>${escapeHtml(c.name)}</strong>
+                  ${readyGift ? `<span class="voucher">Đủ 50 lần • Chờ trao quà</span>` : ''}
+                  ${c.voucher10 > 0 ? `<span class="voucher">Voucher -10% (x${c.voucher10})</span>` : ''}
+                  <div class="sub">Số lần: <b>${c.visits}/${GOAL_VISITS}</b> • Đã tặng: ${c.giftsGiven || 0} • Vắng: ${daysSince(c.lastVisit)}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${readyGift ? `<button class="gold" style="width:auto;padding:6px 10px;" data-cust-gift="${escapeHtml(c.id)}">Trao quà &amp; Reset</button>` : ''}
+                  <button class="pill" data-cust-rename="${escapeHtml(c.id)}">Đổi tên</button>
+                  <button class="primary" style="width:auto;padding:6px 10px;" data-cust-bump="${escapeHtml(c.id)}">+1 lần</button>
+                  <button class="danger" style="width:auto;padding:6px 8px;" data-cust-del="${escapeHtml(c.id)}">Xóa</button>
+                </div>
+              </div>`;
+          }).join('')
+        : 'Chưa có khách hàng.';
+
+      renderCalendar();
+    }
+
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.onclick = () => { activeTab = b.dataset.tab; render(); };
+    });
+
+    document.getElementById('calDays').addEventListener('click', (e) => {
+      const cell = e.target.closest('.cal-day[data-day]');
+      if (!cell) return;
+      selectedDate = cell.dataset.day;
+      renderCalendar();
+    });
+
+    document.getElementById('dayDetailList').addEventListener('click', (e) => {
+      const billBtn = e.target.closest('[data-del-bill]');
+      if (billBtn) {
+        if (!confirm('Xóa hóa đơn này khỏi thu/chi và hóa đơn ngày?')) return;
+        state.bills = state.bills.filter((b) => b.id !== billBtn.dataset.delBill);
+        saveAll(); render();
+        return;
+      }
+      const expBtn = e.target.closest('[data-del-exp]');
+      if (expBtn) {
+        if (!confirm('Xóa khoản chi này?')) return;
+        state.expenses = state.expenses.filter((x) => x.id !== expBtn.dataset.delExp);
+        saveAll(); renderCalendar();
+      }
+    });
+
+    document.getElementById('shipList').addEventListener('click', (e) => {
+      const doneBtn = e.target.closest('[data-ship-done]');
+      if (doneBtn) {
+        const o = state.shipOrders.find((x) => x.id === doneBtn.dataset.shipDone);
+        if (!o || o.status === 'done') return;
+        o.status = 'done';
+        recordVisitAndBill(o.customer, o.item, o.qty, o.total / Math.max(1, o.qty), 'ship');
+        saveAll(); render();
+        return;
+      }
+      const delBtn = e.target.closest('[data-ship-del]');
+      if (delBtn) {
+        state.shipOrders = state.shipOrders.filter((x) => x.id !== delBtn.dataset.shipDel);
+        saveAll(); render();
+      }
+    });
+
+    document.getElementById('customerList').addEventListener('click', (e) => {
+      const giftBtn = e.target.closest('[data-cust-gift]');
+      if (giftBtn) {
+        const c = state.customers.find((x) => x.id === giftBtn.dataset.custGift);
+        if (!c || !confirm(`Xác nhận đã trao quà cho ${c.name} và reset số lần về 0?`)) return;
+        c.visits = 0; c.giftsGiven = (Number(c.giftsGiven) || 0) + 1; c.voucher10 = (Number(c.voucher10) || 0) + 1;
+        saveAll(); render();
+        return;
+      }
+      const renameBtn = e.target.closest('[data-cust-rename]');
+      if (renameBtn) {
+        const c = state.customers.find((x) => x.id === renameBtn.dataset.custRename);
+        if (!c) return;
+        const next = (prompt('Tên khách mới:', c.name) || '').trim();
+        if (!next) return;
+        const oldName = c.name; c.name = next; syncCustomerNamesInOrders(oldName, next); saveAll(); render();
+        return;
+      }
+      const bumpBtn = e.target.closest('[data-cust-bump]');
+      if (bumpBtn) {
+        const c = state.customers.find((x) => x.id === bumpBtn.dataset.custBump);
+        if (!c) return;
+        recordVisitAndBill(c.name, state.services[0]?.name || 'Đồ nướng', 1, state.services[0]?.price || 0, 'service');
+        saveAll(); render();
+        return;
+      }
+      const delBtn = e.target.closest('[data-cust-del]');
+      if (delBtn) {
+        state.customers = state.customers.filter((x) => x.id !== delBtn.dataset.custDel);
+        saveAll(); render();
+      }
+    });
+
+    document.getElementById('quickCustomerPick').onchange = (e) => {
+      document.getElementById('quickCustomer').value = e.target.value;
+    };
+
+    document.getElementById('btnPrevMonth').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1); renderCalendar(); };
+    document.getElementById('btnNextMonth').onclick = () => { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1); renderCalendar(); };
+
+    document.getElementById('editSvcSelect').onchange = (e) => {
+      const s = state.services[Number(e.target.value)];
+      document.getElementById('svcName').value = s ? s.name : '';
+      document.getElementById('svcPrice').value = s ? s.price : '';
+    };
+    document.getElementById('btnNewSvc').onclick = () => {
+      document.getElementById('editSvcSelect').value = '';
+      document.getElementById('svcName').value = '';
+      document.getElementById('svcPrice').value = '';
+    };
+    document.getElementById('btnSaveSvc').onclick = () => {
+      const name = document.getElementById('svcName').value.trim();
+      const price = Number(document.getElementById('svcPrice').value) || 0;
+      if (!name) return alert('Nhập tên đồ ăn');
+      const idx = document.getElementById('editSvcSelect').value;
+      if (idx !== '' && state.services[Number(idx)]) { state.services[Number(idx)].name = name; state.services[Number(idx)].price = price; }
+      else state.services.push({ id: 's_' + Date.now(), name, price });
+      saveAll(); render();
+    };
+    document.getElementById('btnDelSvc').onclick = () => {
+      const idx = document.getElementById('editSvcSelect').value;
+      if (idx === '') return;
+      state.services.splice(Number(idx), 1); saveAll(); render();
+    };
+
+    document.getElementById('btnQuickBill').onclick = () => {
+      const s = state.services[Number(document.getElementById('quickService').value) || 0];
+      if (!s) return alert('Chưa có dịch vụ');
+      const custName = (document.getElementById('quickCustomer').value || document.getElementById('quickCustomerPick').value || '').trim();
+      const qty = Math.max(1, Number(document.getElementById('quickQty').value) || 1);
+      recordVisitAndBill(custName, s.name, qty, s.price, 'service');
+      document.getElementById('quickCustomer').value = '';
+      document.getElementById('quickCustomerPick').value = '';
+      saveAll(); render();
+      alert('Đã lên hóa đơn và tự tích lần');
+    };
+
+    document.getElementById('btnAddShip').onclick = () => {
+      const customer = document.getElementById('shipCustomer').value.trim();
+      if (!customer) return alert('Nhập tên khách nhận');
+      const s = state.services[Number(document.getElementById('shipService').value) || 0];
+      const qty = Math.max(1, Number(document.getElementById('shipQty').value) || 1);
+      const note = document.getElementById('shipNote').value.trim();
+      const cust = ensureCustomer(customer);
+      state.shipOrders.unshift({
+        id: 'sh_' + Date.now(), customerId: cust ? cust.id : null, customer: cust ? cust.name : customer,
+        note, item: s ? s.name : 'Đồ nướng', qty, total: (s ? s.price : 0) * qty, status: 'wait', date: todayKey()
+      });
+      document.getElementById('shipCustomer').value = '';
+      document.getElementById('shipNote').value = '';
+      saveAll(); render();
+    };
+
+    document.getElementById('btnAddCust').onclick = () => {
+      const name = document.getElementById('newCustName').value.trim();
+      if (!name) return alert('Nhập tên khách');
+      ensureCustomer(name); document.getElementById('newCustName').value = ''; saveAll(); render();
+    };
+
+    document.getElementById('btnAddExp').onclick = () => {
+      const title = document.getElementById('expTitle').value.trim();
+      const amount = Number(document.getElementById('expAmount').value) || 0;
+      if (!title || amount <= 0) return alert('Nhập nội dung và số tiền chi');
+      const dKey = selectedDate || todayKey();
+      state.expenses.unshift({ id: 'e_' + Date.now(), title, amount, date: dKey, month: dKey.slice(0, 7) });
+      document.getElementById('expTitle').value = ''; document.getElementById('expAmount').value = '';
+      saveAll(); render();
+    };
+
+    render();
+    pullCloud();
+  </script>
+</body>
+</html>
